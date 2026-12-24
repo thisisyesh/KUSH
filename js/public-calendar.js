@@ -11,9 +11,8 @@ import {
   EVENT_CATEGORIES,
   getEvents,
   saveEvents,
-  getPublicVideo,
-  savePublicVideo,
-  clearPublicVideo,
+  getPublicVideos,
+  savePublicVideos,
   formatEventDateParts,
   categoryBadgeClass,
   buildMonthGridHTML
@@ -22,7 +21,7 @@ import {
   consumeSyncLinkParam,
   pullFestivalConfigFromCloud,
   pullEventsFromCloud,
-  pullPublicVideoFromCloud
+  pullPublicVideosFromCloud
 } from './sync.js';
 
 const APP_ROOT = new URL('../', import.meta.url).href;
@@ -75,7 +74,7 @@ function render() {
     if (state.selectedDate && e.date !== state.selectedDate) return false;
     return true;
   });
-  const video = getPublicVideo(state.year, fest.id);
+  const videos = getPublicVideos(state.year, fest.id);
 
   const root = document.getElementById('public-calendar-root');
   root.innerHTML = `
@@ -96,22 +95,29 @@ function render() {
       </div>
     </div>
 
-    ${video ? `
+    ${videos.length > 0 ? `
       <div class="card video-feature-card">
         <div class="section-header" style="margin-bottom:12px;">
           <div>
-            <h3 class="section-title">${iconSpan('video')} ${escapeHTML(video.title || `KUSH ${fest.name} ${state.year} Featured Video`)}</h3>
+            <h3 class="section-title">${iconSpan('video')} ${videos.length === 1 ? escapeHTML(videos[0].title || `KUSH ${fest.name} ${state.year} Video`) : `KUSH ${escapeHTML(fest.name)} ${state.year} Videos (${videos.length})`}</h3>
             <p class="kpi-sub">Shared by KUSH Team</p>
           </div>
-          <span class="badge badge-brand">YouTube</span>
+          <span class="badge badge-brand">${videos.length === 1 ? 'YouTube' : `${videos.length} Videos`}</span>
         </div>
-        <div class="video-embed-wrap">
-          <iframe
-            src="https://www.youtube.com/embed/${escapeHTML(video.videoId)}?rel=0"
-            title="${escapeHTML(video.title || 'KUSH YouTube Video')}"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowfullscreen
-          ></iframe>
+        <div class="video-gallery-grid ${videos.length > 1 ? 'multi' : ''}">
+          ${videos.map((v, idx) => `
+            <div class="video-card-item">
+              <div class="video-embed-wrap">
+                <iframe
+                  src="https://www.youtube.com/embed/${escapeHTML(v.videoId)}?rel=0"
+                  title="${escapeHTML(v.title || `KUSH YouTube Video ${idx + 1}`)}"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowfullscreen
+                ></iframe>
+              </div>
+              ${(videos.length > 1 || v.title) ? `<div class="video-item-title">${escapeHTML(v.title || `Festival Video ${idx + 1}`)}</div>` : ''}
+            </div>
+          `).join('')}
         </div>
       </div>
     ` : ''}
@@ -222,18 +228,17 @@ async function refreshCloudEvents() {
     changed = true;
   }
 
-  const [remoteEvents, remoteVideo] = await Promise.all([
+  const [remoteEvents, remoteVideos] = await Promise.all([
     pullEventsFromCloud(state.year, state.festivalId),
-    pullPublicVideoFromCloud(state.year, state.festivalId)
+    pullPublicVideosFromCloud(state.year, state.festivalId)
   ]);
   if (remoteEvents) {
     saveEvents(state.year, remoteEvents, state.festivalId);
     syncDefaultMonth();
     changed = true;
   }
-  if (remoteVideo !== undefined) {
-    if (remoteVideo) savePublicVideo(state.year, remoteVideo, state.festivalId);
-    else clearPublicVideo(state.year, state.festivalId);
+  if (remoteVideos !== undefined) {
+    savePublicVideos(state.year, remoteVideos, state.festivalId);
     changed = true;
   }
   if (changed) {

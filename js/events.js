@@ -27,56 +27,179 @@ export function parseYouTubeVideoId(rawUrl) {
   }
 }
 
+export function parseMultipleYouTubeUrls(rawText) {
+  const tokens = String(rawText || '')
+    .split(/[\s,;]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const valid = [];
+  const invalid = [];
+  const seenIds = new Set();
+  for (const token of tokens) {
+    const videoId = parseYouTubeVideoId(token);
+    if (!videoId) {
+      invalid.push(token);
+      continue;
+    }
+    if (seenIds.has(videoId)) continue;
+    seenIds.add(videoId);
+    const url = token.startsWith('http')
+      ? token
+      : `https://www.youtube.com/watch?v=${videoId}`;
+    valid.push({ url, videoId });
+  }
+  return { valid, invalid };
+}
+
 function videoKey(year, festivalId = 'ganesh') {
   const y = String(Number(year) || 2026);
   const f = String(festivalId || 'ganesh');
   return f === 'ganesh' ? y : `${f}:${y}`;
 }
 
-export function getPublicVideo(year, festivalId = 'ganesh') {
-  const key = videoKey(year, festivalId);
+function normalizeVideoRecord(item, year, festivalId = 'ganesh') {
+  if (!item || typeof item !== 'object') return null;
+  const videoId = parseYouTubeVideoId(item.videoId || item.url);
+  if (!videoId) return null;
+  return {
+    id: String(item.id || videoId),
+    year: Number(item.year || year) || 2026,
+    festivalId: String(item.festivalId || festivalId || 'ganesh'),
+    url: String(item.url || `https://www.youtube.com/watch?v=${videoId}`).trim(),
+    videoId,
+    title: String(item.title || '').trim(),
+    updatedBy: String(item.updatedBy || 'Collector').trim(),
+    updatedAt: String(item.updatedAt || new Date().toISOString())
+  };
+}
+
+function readVideoStorageMap() {
   try {
-    const map = JSON.parse(localStorage.getItem(VIDEO_STORAGE_KEY) || '{}');
-    const item = map && typeof map === 'object' ? map[key] : null;
-    if (item && item.videoId && /^[A-Za-z0-9_-]{11}$/.test(item.videoId)) return item;
+    const raw = JSON.parse(localStorage.getItem(VIDEO_STORAGE_KEY) || '{}');
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw;
   } catch {
     // ignore
   }
-  return null;
+  return {};
+}
+
+export function getPublicVideos(year, festivalId = 'ganesh') {
+  const key = videoKey(year, festivalId);
+  const map = readVideoStorageMap();
+  const entry = map[key];
+  const rawList = Array.isArray(entry) ? entry : entry ? [entry] : [];
+  const seen = new Set();
+  const out = [];
+  for (const item of rawList) {
+    const norm = normalizeVideoRecord(item, year, festivalId);
+    if (!norm || seen.has(norm.videoId)) continue;
+    seen.add(norm.videoId);
+    out.push(norm);
+  }
+  return out;
+}
+
+export function savePublicVideos(year, list, festivalId = 'ganesh') {
+  const key = videoKey(year, festivalId);
+  const map = readVideoStorageMap();
+  const rawList = Array.isArray(list) ? list : list ? [list] : [];
+  const seen = new Set();
+  const normalized = [];
+  for (const item of rawList) {
+    const norm = normalizeVideoRecord(item, year, festivalId);
+    if (!norm || seen.has(norm.videoId)) continue;
+    seen.add(norm.videoId);
+    normalized.push(norm);
+  }
+  if (normalized.length === 0) {
+    delete map[key];
+  } else {
+    map[key] = normalized;
+  }
+  localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(map));
+  return normalized;
+}
+
+export function addPublicVideos(year, rawText, title = '', updatedBy = 'Collector', festivalId = 'ganesh') {
+  const { valid, invalid } = parseMultipleYouTubeUrls(rawText);
+  if (valid.length === 0) {
+    throw new Error('Paste one or more valid YouTube video or live stream links.');
+  }
+  const existing = getPublicVideos(year, festivalId);
+  const byVideoId = new Map(existing.map((v) => [v.videoId, v]));
+  const cleanTitle = String(title || '').trim();
+  const newlyAdded = [];
+  let skippedCount = 0;
+
+  for (const item of valid) {
+    if (byVideoId.has(item.videoId)) {
+      skippedCount += 1;
+      continue;
+    }
+    newlyAdded.push({
+      id: generateUUID(),
+      year: Number(year) || 2026,
+      festivalId: String(festivalId || 'ganesh'),
+      url: item.url,
+      videoId: item.videoId,
+      title: valid.length === 1 ? cleanTitle : (cleanTitle || ''),
+      updatedBy: String(updatedBy || 'Collector').trim(),
+      updatedAt: new Date().toISOString()
+    });
+  }
+
+  const combined = [...newlyAdded, ...existing];
+  const saved = savePublicVideos(year, combined, festivalId);
+  return {
+    addedCount: newlyAdded.length,
+    skippedCount,
+    invalidTokens: invalid,
+    videos: saved
+  };
+}
+
+export function updatePublicVideo(year, idOrVideoId, patch, festivalId = 'ganesh') {
+  const existing = getPublicVideos(year, festivalId);
+  const next = existing.map((v) => {
+    if (v.id !== idOrVideoId && v.videoId !== idOrVideoId) return v;
+    const nextUrl = patch?.url ? String(patch.url).trim() : v.url;
+    const nextVideoId = patch?.url ? parseYouTubeVideoId(nextUrl) : v.videoId;
+    if (!nextVideoId) throw new Error('Enter a valid YouTube URL.');
+    return {
+      ...v,
+      url: nextUrl,
+      videoId: nextVideoId,
+      title: patch?.title !== undefined ? String(patch.title).trim() : v.title,
+      updatedBy: patch?.updatedBy || v.updatedBy,
+      updatedAt: new Date().toISOString()
+    };
+  });
+  return savePublicVideos(year, next, festivalId);
+}
+
+export function deletePublicVideo(year, idOrVideoId, festivalId = 'ganesh') {
+  const existing = getPublicVideos(year, festivalId);
+  const next = existing.filter((v) => v.id !== idOrVideoId && v.videoId !== idOrVideoId);
+  return savePublicVideos(year, next, festivalId);
+}
+
+export function getPublicVideo(year, festivalId = 'ganesh') {
+  return getPublicVideos(year, festivalId)[0] || null;
 }
 
 export function savePublicVideo(year, payload, festivalId = 'ganesh') {
-  const key = videoKey(year, festivalId);
-  let map = {};
-  try {
-    const raw = JSON.parse(localStorage.getItem(VIDEO_STORAGE_KEY) || '{}');
-    if (raw && typeof raw === 'object' && !Array.isArray(raw)) map = raw;
-  } catch {
-    map = {};
-  }
-  if (!payload) {
-    delete map[key];
-    localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(map));
-    return null;
-  }
+  if (!payload) return savePublicVideos(year, [], festivalId), null;
   const videoId = parseYouTubeVideoId(payload.url || payload.videoId);
   if (!videoId) throw new Error('Enter a valid YouTube video or live stream URL.');
-  const rec = {
-    year: Number(year) || 2026,
-    festivalId: String(festivalId || 'ganesh'),
-    url: String(payload.url || `https://www.youtube.com/watch?v=${videoId}`).trim(),
-    videoId,
-    title: String(payload.title || '').trim(),
-    updatedBy: String(payload.updatedBy || 'Collector').trim(),
-    updatedAt: String(payload.updatedAt || new Date().toISOString())
-  };
-  map[key] = rec;
-  localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(map));
+  const existing = getPublicVideos(year, festivalId).filter((v) => v.videoId !== videoId);
+  const rec = normalizeVideoRecord({ ...payload, id: payload.id || generateUUID(), videoId }, year, festivalId);
+  savePublicVideos(year, [rec, ...existing], festivalId);
   return rec;
 }
 
 export function clearPublicVideo(year, festivalId = 'ganesh') {
-  return savePublicVideo(year, null, festivalId);
+  savePublicVideos(year, [], festivalId);
+  return null;
 }
 
 export const EVENT_CATEGORIES = [
