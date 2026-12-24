@@ -28,6 +28,9 @@ const TE_DICT = {
 
   // Public Main Page
   events_calendar: 'కార్యక్రమాల క్యాలెండర్',
+  top_10_contributors: 'టాప్ 10 దాతలు',
+  live_badge: 'లైవ్',
+  no_contributors_yet: 'చందా నమోదైన వెంటనే టాప్ దాతలు ఇక్కడ లైవ్‌లో కనిపిస్తారు',
   festival_photos: 'పండుగ ఫోటో స్లైడ్‌షో',
   festival_videos: 'వీడియోలు',
   tap_watch_yt: 'యూట్యూబ్ / ఇన్‌స్టాగ్రామ్‌లో చూడటానికి నొక్కండి',

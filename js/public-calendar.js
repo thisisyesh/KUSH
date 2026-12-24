@@ -1,8 +1,9 @@
 // KUSH — Public Events Calendar (Follows Active Live Festival & Theme)
-import { escapeHTML, getFestivalYears } from './constants.js';
+import { escapeHTML, getFestivalYears, ENTRY_TYPES, formatINR, isWriteOffMode, isTransferCategory } from './constants.js';
 import { ICONS } from './icons.js';
 import { createInstallController } from './install.js';
 import { getTeluguDayInfo } from './telugu-calendar.js';
+import { getEntriesByYear } from './db.js';
 import { tr, translateCategory, translateFestivalName, translateTeluguText, renderLangToggleHTML, bindLangToggle } from './i18n.js';
 import {
   getActiveFestival,
@@ -29,7 +30,9 @@ import {
   pullFestivalConfigFromCloud,
   pullEventsFromCloud,
   pullPublicVideosFromCloud,
-  pullHeroSlidesFromCloud
+  pullHeroSlidesFromCloud,
+  pullPublicLedgerEntriesFromCloud,
+  subscribeToLedgerRealtime
 } from './sync.js';
 
 const APP_ROOT = new URL('../', import.meta.url).href;
@@ -46,9 +49,12 @@ const state = {
   category: 'all',
   selectedDate: '',
   monthIndex: todayNow.getMonth(),
-  activeSlideIndex: 0
+  activeSlideIndex: 0,
+  topContributors: [],
+  topContribSignature: ''
 };
 let slideAutoTimer = null;
+let realtimeUnsub = null;
 
 const installCtl = createInstallController({
   storageKey: 'kush_install_dismissed_public',
@@ -70,6 +76,78 @@ function syncDefaultMonth() {
   if (state.monthIndex < 0 || state.monthIndex > 11) {
     state.monthIndex = new Date().getMonth();
   }
+}
+
+function computeTopContributors(entries, limit = 10) {
+  if (!Array.isArray(entries) || entries.length === 0) return [];
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const contribTypes = new Set([ENTRY_TYPES.CHANDA, ENTRY_TYPES.MEMBER_DONATION, ENTRY_TYPES.SPONSOR]);
+  const totals = new Map();
+
+  const addBucket = (rawName, delta) => {
+    const label = String(rawName || '').trim();
+    if (!label) return;
+    const key = label.toLowerCase();
+    const cur = totals.get(key) || { name: label, amount: 0, topSingle: 0 };
+    cur.amount += Number(delta || 0);
+    if (delta > cur.topSingle) {
+      cur.topSingle = delta;
+      cur.name = label;
+    }
+    totals.set(key, cur);
+  };
+
+  for (const e of entries) {
+    if (!contribTypes.has(e.entry_type) || isWriteOffMode(e.payment_mode)) continue;
+    addBucket(e.name_or_item, Number(e.amount || 0));
+  }
+
+  for (const a of entries) {
+    if (a.entry_type !== ENTRY_TYPES.ADJUSTMENT || isTransferCategory(a.category)) continue;
+    const ref = a.ref_entry_id ? byId.get(a.ref_entry_id) : null;
+    if (ref && contribTypes.has(ref.entry_type)) {
+      addBucket(ref.name_or_item, Number(a.amount || 0));
+    }
+  }
+
+  return Array.from(totals.values())
+    .filter((item) => item.amount > 0)
+    .sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name))
+    .slice(0, limit);
+}
+
+function buildTopContribSectionHTML() {
+  const list = state.topContributors || [];
+  const itemsHTML = list.length > 0
+    ? list.map((c, idx) => {
+        const rank = idx + 1;
+        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+        const rankCls = rank <= 3 ? `is-top${rank}` : '';
+        return `
+          <span class="contrib-chip ${rankCls}">
+            <span class="contrib-rank ${rankCls}">${medal}</span>
+            <span class="contrib-name">${escapeHTML(c.name)}</span>
+            <strong class="contrib-amt">${escapeHTML(formatINR(c.amount))}</strong>
+          </span>
+        `;
+      }).join('')
+    : `<span class="contrib-chip is-empty"><span class="contrib-name">${escapeHTML(tr('no_contributors_yet', 'Contributions update live as Chanda is recorded'))}</span></span>`;
+
+  const speedSec = Math.max(18, Math.max(list.length, 3) * 3.4);
+  return `
+    <section class="top-contrib-section" id="pub-top-contributors" aria-label="Top 10 Contributors">
+      <div class="top-contrib-head">
+        <span class="top-contrib-live"><span class="live-dot" aria-hidden="true"></span> ${escapeHTML(tr('live_badge', 'LIVE'))}</span>
+        <span class="top-contrib-label">${escapeHTML(tr('top_10_contributors', 'Top 10 Contributors'))}</span>
+      </div>
+      <div class="top-contrib-viewport">
+        <div class="top-contrib-track" style="animation-duration:${speedSec}s;">
+          <div class="top-contrib-group">${itemsHTML}</div>
+          <div class="top-contrib-group" aria-hidden="true">${itemsHTML}</div>
+        </div>
+      </div>
+    </section>
+  `;
 }
 
 function populateYears() {
@@ -155,6 +233,8 @@ function render() {
         ` : ''}
       </div>
     </section>
+
+    ${buildTopContribSectionHTML()}
 
     ${videos.length > 0 ? `
       <div class="card video-feature-card">
@@ -360,10 +440,33 @@ function render() {
   });
 }
 
+async function refreshTopContributors() {
+  try {
+    const entries = await getEntriesByYear(state.year, state.festivalId);
+    const top = computeTopContributors(entries, 10);
+    const sig = top.map((t) => `${t.name}:${t.amount}`).join('|');
+    if (sig !== state.topContribSignature) {
+      state.topContributors = top;
+      state.topContribSignature = sig;
+      const mount = document.getElementById('pub-top-contributors');
+      if (mount) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = buildTopContribSectionHTML().trim();
+        if (tmp.firstElementChild) mount.replaceWith(tmp.firstElementChild);
+      } else {
+        render();
+      }
+    }
+  } catch {
+    // ignore IndexedDB error
+  }
+}
+
 consumeSyncLinkParam();
 populateYears();
 syncDefaultMonth();
 render();
+refreshTopContributors();
 
 async function refreshCloudEvents() {
   const initialFestId = state.festivalId;
@@ -372,7 +475,8 @@ async function refreshCloudEvents() {
     pullFestivalConfigFromCloud(),
     pullEventsFromCloud(initialYear, initialFestId),
     pullPublicVideosFromCloud(initialYear, initialFestId),
-    pullHeroSlidesFromCloud(initialYear, initialFestId)
+    pullHeroSlidesFromCloud(initialYear, initialFestId),
+    pullPublicLedgerEntriesFromCloud(initialYear)
   ]);
 
   let changed = false;
@@ -391,7 +495,8 @@ async function refreshCloudEvents() {
     const [fEvents, fVideos, fSlides] = await Promise.all([
       pullEventsFromCloud(state.year, state.festivalId),
       pullPublicVideosFromCloud(state.year, state.festivalId),
-      pullHeroSlidesFromCloud(state.year, state.festivalId)
+      pullHeroSlidesFromCloud(state.year, state.festivalId),
+      pullPublicLedgerEntriesFromCloud(state.year)
     ]);
     if (fEvents) { saveEvents(state.year, fEvents, state.festivalId); syncDefaultMonth(); changed = true; }
     if (fVideos !== undefined) { savePublicVideos(state.year, fVideos, state.festivalId); changed = true; }
@@ -401,6 +506,7 @@ async function refreshCloudEvents() {
     if (remoteVideos !== undefined) { savePublicVideos(state.year, remoteVideos, state.festivalId); changed = true; }
     if (remoteSlides !== undefined) { saveHeroSlides(state.year, remoteSlides, state.festivalId); changed = true; }
   }
+  await refreshTopContributors();
   if (changed) {
     populateYears();
     render();
@@ -408,18 +514,51 @@ async function refreshCloudEvents() {
 }
 refreshCloudEvents();
 
+async function syncRealtimeContributors() {
+  await pullPublicLedgerEntriesFromCloud(state.year);
+  await refreshTopContributors();
+}
+
+if (typeof BroadcastChannel !== 'undefined') {
+  try {
+    const bc = new BroadcastChannel('kush_ledger_realtime');
+    bc.onmessage = () => refreshTopContributors();
+  } catch {
+    // ignore
+  }
+}
+
+realtimeUnsub = subscribeToLedgerRealtime(() => {
+  syncRealtimeContributors();
+});
+
+setInterval(() => {
+  if (!document.hidden) syncRealtimeContributors();
+}, 15000);
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) syncRealtimeContributors();
+});
+window.addEventListener('online', syncRealtimeContributors);
+
 document.getElementById('pub-year-select').addEventListener('change', (e) => {
   state.year = Number(e.target.value);
   state.selectedDate = '';
   localStorage.setItem('kush_active_year', String(state.year));
   syncDefaultMonth();
   render();
+  refreshTopContributors();
   refreshCloudEvents();
 });
 
 window.addEventListener('storage', (e) => {
+  if (e.key === 'kush_ledger_ping') {
+    refreshTopContributors();
+    return;
+  }
   if (['kush_events_v1', 'kush_public_video_v1', 'kush_public_slides_v1', 'kush_festivals_v1', 'kush_active_festival_v1'].includes(e.key)) {
     syncDefaultMonth();
     render();
+    refreshTopContributors();
   }
 });

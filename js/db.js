@@ -7,6 +7,23 @@ const DB_VERSION = 1;
 const STORE_NAME = 'entries';
 const VALID_TYPES = new Set(Object.values(ENTRY_TYPES));
 
+function broadcastLedgerUpdate(year, festivalId = 'ganesh') {
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel('kush_ledger_realtime');
+      ch.postMessage({ type: 'ledger_updated', year, festivalId, ts: Date.now() });
+      ch.close();
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    localStorage.setItem('kush_ledger_ping', `${Date.now()}`);
+  } catch {
+    // ignore
+  }
+}
+
 let dbPromise = null;
 
 export function openDB() {
@@ -89,7 +106,10 @@ export async function appendEntry(payload) {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     const store = tx.objectStore(STORE_NAME);
     const req = store.add(entry);
-    req.onsuccess = () => resolve(entry);
+    req.onsuccess = () => {
+      broadcastLedgerUpdate(entry.year, entry.festival_id);
+      resolve(entry);
+    };
     req.onerror = () => reject(req.error);
   });
 }
@@ -132,7 +152,10 @@ export async function mergeExternalEntries(entries, markAsSynced = true) {
       };
     });
 
-    tx.oncomplete = () => resolve(added);
+    tx.oncomplete = () => {
+      if (added > 0) broadcastLedgerUpdate();
+      resolve(added);
+    };
     tx.onerror = () => reject(tx.error);
   });
 }

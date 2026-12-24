@@ -350,3 +350,53 @@ export async function syncWithSupabase(year) {
     activeSyncPromise = null;
   }
 }
+
+export async function pullPublicLedgerEntriesFromCloud(year) {
+  if (!navigator.onLine) return 0;
+  const client = getClient();
+  if (!client) return 0;
+  try {
+    let pulled = 0;
+    const PAGE_SIZE = 1000;
+    let offset = 0;
+    while (true) {
+      const { data, error } = await client
+        .from('ledger_entries')
+        .select('*')
+        .eq('year', Number(year))
+        .order('created_at', { ascending: false })
+        .range(offset, offset + PAGE_SIZE - 1);
+      if (error || !data || data.length === 0) break;
+      pulled += await mergeExternalEntries(data, true);
+      if (data.length < PAGE_SIZE) break;
+      offset += PAGE_SIZE;
+    }
+    return pulled;
+  } catch {
+    return 0;
+  }
+}
+
+export function subscribeToLedgerRealtime(onChange) {
+  const client = getClient();
+  if (!client || typeof onChange !== 'function') return () => {};
+  try {
+    const channel = client
+      .channel(`kush-public-ledger-${Date.now()}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'ledger_entries' },
+        () => { onChange(); }
+      )
+      .subscribe();
+    return () => {
+      try {
+        client.removeChannel(channel);
+      } catch {
+        // ignore
+      }
+    };
+  } catch {
+    return () => {};
+  }
+}
