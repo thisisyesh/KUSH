@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F4F0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>KUSH — Events Calendar</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./assets/ganesha-icon.png?v=22" />
+  <link rel="apple-touch-icon" href="./assets/ganesha-icon.png?v=22" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./vendor/supabase.min.js"></script>
+</head>
+<body>
+  <div class="public-shell">
+    <div class="top-ticker no-print">
+      <div class="top-ticker-track">
+        <div class="top-ticker-group">
+          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
+          <span class="top-ticker-item" aria-hidden="true">GOD IS WATCHING YOU</span>
+          <span class="top-ticker-item" aria-hidden="true">GOD IS WATCHING YOU</span>
+          <span class="top-ticker-item" aria-hidden="true">GOD IS WATCHING YOU</span>
+          <span class="top-ticker-item" aria-hidden="true">GOD IS WATCHING YOU</span>
+          <span class="top-ticker-item" aria-hidden="true">GOD IS WATCHING YOU</span>
+          <span class="top-ticker-item" aria-hidden="true">GOD IS WATCHING YOU</span>
+          <span class="top-ticker-item" aria-hidden="true">GOD IS WATCHING YOU</span>
+        </div>
+        <div class="top-ticker-group" aria-hidden="true">
+          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
+          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
+          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
+          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
+          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
+          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
+          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
+          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
+        </div>
+      </div>
+    </div>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="public-brand">
+          <img src="./assets/ganesha-icon.png?v=22" alt="KUSH" class="mobile-logo" />
+          <div>
+            <div class="brand-title">KUSH</div>
+            <div class="brand-sub">Events Calendar</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="select-wrap">
+          <select id="pub-year-select" class="year-select" title="Festival Year"></select>
+        </div>
+      </div>
+    </header>
+
+    <main class="content" id="public-calendar-root"></main>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      let reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '27') return;
+        reloading = true;
+        sessionStorage.setItem('kush_sw_reloaded', '27');
+        window.location.reload();
+      });
+      navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});
+    }
+  </script>
+  <script type="module" src="./js/public-calendar.js"></script>
+</body>
+</html>

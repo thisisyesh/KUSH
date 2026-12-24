@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F4F0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>KUSH — Admin Command Center</title>
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" type="image/png" href="../assets/ganesha-icon.png?v=22" />
+  <link rel="apple-touch-icon" href="../assets/ganesha-icon.png?v=22" />
+  <link rel="stylesheet" href="../styles.css" />
+  <script src="../vendor/xlsx.full.min.js"></script>
+  <script src="../vendor/supabase.min.js"></script>
+  <script>window.__KUSH_ROUTE__ = 'admin';</script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="../assets/ganesha-icon.png?v=22" alt="KUSH" class="brand-logo" />
+        <div class="brand-meta">
+          <div class="brand-title">KUSH Admin</div>
+          <div class="brand-sub">Command Center</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="desktop-nav"></nav>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="mobile-brand">
+            <img src="../assets/ganesha-icon.png?v=22" alt="KUSH" class="mobile-logo" />
+            <div>
+              <div class="mobile-title">KUSH Admin</div>
+              <div class="mobile-sub">Command Center</div>
+            </div>
+          </div>
+          <div class="select-wrap">
+            <select id="year-select" class="year-select" title="Festival Year"></select>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button class="btn btn-secondary btn-sm desktop-only" id="btn-quick-transfer">⇄ Handover</button>
+          <button class="btn btn-primary btn-sm desktop-only" id="btn-quick-chanda">+ New Chanda</button>
+          <button class="btn btn-secondary btn-sm desktop-only" id="btn-quick-expense">+ Expense</button>
+        </div>
+      </header>
+
+      <main class="content" id="main-content"></main>
+    </div>
+
+    <button class="mobile-quick-pill" id="mobile-quick-pill" aria-label="Quick Entry">+ Quick Entry</button>
+    <nav class="mobile-nav" id="mobile-nav"></nav>
+  </div>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-sheet" id="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="sheet-handle"></div>
+      <div class="modal-header">
+        <h3 id="modal-title">Modal</h3>
+        <button class="modal-close" id="modal-close" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <script>
+    if ('serviceWorker' in navigator) {
+      let reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '27') return;
+        reloading = true;
+        sessionStorage.setItem('kush_sw_reloaded', '27');
+        window.location.reload();
+      });
+      navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});
+    }
+  </script>
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

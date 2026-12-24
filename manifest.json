@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "scope": "./",
+  "name": "KUSH — Vinayaka Chavithi Ledger",
+  "short_name": "KUSH",
+  "description": "Offline-first Chanda & Expense Tracker for KUSH Vinayaka Chavithi with Supabase sync and Excel consolidation.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF6F0",
+  "theme_color": "#7C1D1D",
+  "icons": [
+    {
+      "src": "./assets/ganesha-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/ganesha-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
