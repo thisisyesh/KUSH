@@ -1,4 +1,4 @@
-// KUSH — Offline-First Supabase Sync Engine (Ledger + Events Calendar)
+// KUSH — Offline-First Supabase Sync Engine (Ledger, Multi-Festival & Events)
 import { getPendingEntries, markEntriesSynced, mergeExternalEntries } from './db.js';
 import { DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY } from './config.js';
 
@@ -37,9 +37,6 @@ export function isSupabaseConfigured() {
   return Boolean(url && anonKey && window.supabase);
 }
 
-/**
- * Consume optional ?supa=<base64url> team sync bootstrap param from URL cleanly.
- */
 export function consumeSyncLinkParam() {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -89,41 +86,21 @@ function getClient() {
   return cachedClient;
 }
 
-export async function pushEventsToCloud(year, eventsList) {
-  if (!navigator.onLine) return false;
-  const client = getClient();
-  if (!client) return false;
-  try {
-    const { error } = await client
-      .from('festival_events')
-      .upsert(
-        { year: Number(year), events: Array.isArray(eventsList) ? eventsList : [], updated_at: new Date().toISOString() },
-        { onConflict: 'year' }
-      );
-    return !error;
-  } catch {
-    return false;
+function cloudRowKey(year, festivalId = 'ganesh', kind = 'events') {
+  const y = Number(year) || 2026;
+  const f = String(festivalId || 'ganesh');
+  if (f === 'ganesh' && kind === 'events') return y;
+  if (f === 'ganesh' && kind === 'video') return -Math.abs(y);
+  const str = `${kind}:${f}:${y}`;
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
   }
+  return -((Math.abs(h) % 900000) + 10000);
 }
 
-export async function pullEventsFromCloud(year) {
-  if (!navigator.onLine) return null;
-  const client = getClient();
-  if (!client) return null;
-  try {
-    const { data, error } = await client
-      .from('festival_events')
-      .select('events')
-      .eq('year', Number(year))
-      .maybeSingle();
-    if (error || !data || !Array.isArray(data.events)) return null;
-    return data.events;
-  } catch {
-    return null;
-  }
-}
-
-export async function pushPublicVideoToCloud(year, videoObj) {
+export async function pushFestivalConfigToCloud(activeFestivalId, festivals) {
   if (!navigator.onLine) return false;
   const client = getClient();
   if (!client) return false;
@@ -132,7 +109,85 @@ export async function pushPublicVideoToCloud(year, videoObj) {
       .from('festival_events')
       .upsert(
         {
-          year: -Math.abs(Number(year) || 2026),
+          year: -999999,
+          events: [{ activeFestivalId, festivals }],
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: 'year' }
+      );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function pullFestivalConfigFromCloud() {
+  if (!navigator.onLine) return null;
+  const client = getClient();
+  if (!client) return null;
+  try {
+    const { data, error } = await client
+      .from('festival_events')
+      .select('events')
+      .eq('year', -999999)
+      .maybeSingle();
+    if (error || !data || !Array.isArray(data.events) || !data.events[0]) return null;
+    const cfg = data.events[0];
+    if (!Array.isArray(cfg.festivals) || cfg.festivals.length === 0) return null;
+    return cfg;
+  } catch {
+    return null;
+  }
+}
+
+export async function pushEventsToCloud(year, eventsList, festivalId = 'ganesh') {
+  if (!navigator.onLine) return false;
+  const client = getClient();
+  if (!client) return false;
+  try {
+    const { error } = await client
+      .from('festival_events')
+      .upsert(
+        {
+          year: cloudRowKey(year, festivalId, 'events'),
+          events: Array.isArray(eventsList) ? eventsList : [],
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: 'year' }
+      );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function pullEventsFromCloud(year, festivalId = 'ganesh') {
+  if (!navigator.onLine) return null;
+  const client = getClient();
+  if (!client) return null;
+  try {
+    const { data, error } = await client
+      .from('festival_events')
+      .select('events')
+      .eq('year', cloudRowKey(year, festivalId, 'events'))
+      .maybeSingle();
+    if (error || !data || !Array.isArray(data.events)) return null;
+    return data.events;
+  } catch {
+    return null;
+  }
+}
+
+export async function pushPublicVideoToCloud(year, videoObj, festivalId = 'ganesh') {
+  if (!navigator.onLine) return false;
+  const client = getClient();
+  if (!client) return false;
+  try {
+    const { error } = await client
+      .from('festival_events')
+      .upsert(
+        {
+          year: cloudRowKey(year, festivalId, 'video'),
           events: videoObj ? [videoObj] : [],
           updated_at: new Date().toISOString()
         },
@@ -144,7 +199,7 @@ export async function pushPublicVideoToCloud(year, videoObj) {
   }
 }
 
-export async function pullPublicVideoFromCloud(year) {
+export async function pullPublicVideoFromCloud(year, festivalId = 'ganesh') {
   if (!navigator.onLine) return undefined;
   const client = getClient();
   if (!client) return undefined;
@@ -152,7 +207,7 @@ export async function pullPublicVideoFromCloud(year) {
     const { data, error } = await client
       .from('festival_events')
       .select('events')
-      .eq('year', -Math.abs(Number(year) || 2026))
+      .eq('year', cloudRowKey(year, festivalId, 'video'))
       .maybeSingle();
     if (error || !data || !Array.isArray(data.events)) return undefined;
     return data.events[0] || null;
@@ -161,10 +216,6 @@ export async function pullPublicVideoFromCloud(year) {
   }
 }
 
-/**
- * Push all pending local entries (batched) to Supabase, then pull all remote entries
- * for the active year (paginated in 1,000-row pages). Protected by an in-flight mutex.
- */
 export async function syncWithSupabase(year) {
   if (activeSyncPromise) return activeSyncPromise;
 
@@ -180,7 +231,6 @@ export async function syncWithSupabase(year) {
     let pushed = 0;
     let pulled = 0;
 
-    // 1. Push pending local entries in chunks of 250
     const pending = await getPendingEntries();
     if (pending.length > 0) {
       const BATCH_SIZE = 250;
@@ -189,6 +239,7 @@ export async function syncWithSupabase(year) {
         const rows = chunk.map((e) => ({
           id: e.id,
           year: e.year,
+          festival_id: e.festival_id || 'ganesh',
           entry_type: e.entry_type,
           date: e.date,
           name_or_item: e.name_or_item,
@@ -205,9 +256,16 @@ export async function syncWithSupabase(year) {
           device_id: e.device_id
         }));
 
-        const { error: pushErr } = await client
+        let { error: pushErr } = await client
           .from('ledger_entries')
           .upsert(rows, { onConflict: 'id', ignoreDuplicates: true });
+
+        if (pushErr && /festival_id/i.test(pushErr.message || '')) {
+          const compatRows = rows.map(({ festival_id, ...rest }) => rest);
+          ({ error: pushErr } = await client
+            .from('ledger_entries')
+            .upsert(compatRows, { onConflict: 'id', ignoreDuplicates: true }));
+        }
 
         if (pushErr) {
           throw new Error(`Push failed: ${pushErr.message}`);
@@ -217,7 +275,6 @@ export async function syncWithSupabase(year) {
       }
     }
 
-    // 2. Pull remote entries for active year with pagination
     const PAGE_SIZE = 1000;
     let offset = 0;
     while (true) {

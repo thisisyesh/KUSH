@@ -1,5 +1,6 @@
 // KUSH — Append-Only IndexedDB Storage (No-Delete Guarantee)
 import { ENTRY_TYPES, generateUUID, getDeviceId, normalizePaymentMode } from './constants.js';
+import { getActiveFestivalId } from './festivals.js';
 
 const DB_NAME = 'kush_utsav_db';
 const DB_VERSION = 1;
@@ -57,6 +58,7 @@ function normalizeRecord(raw, markAsSynced = null) {
   return {
     id: String(raw.id || generateUUID()),
     year: Number(raw.year) || new Date().getFullYear(),
+    festival_id: String(raw.festival_id || 'ganesh'),
     entry_type: raw.entry_type,
     date: String(raw.date || '').trim(),
     name_or_item: nameOrItem,
@@ -81,7 +83,7 @@ function normalizeRecord(raw, markAsSynced = null) {
  */
 export async function appendEntry(payload) {
   const db = await openDB();
-  const entry = normalizeRecord(payload, false);
+  const entry = normalizeRecord({ festival_id: getActiveFestivalId(), ...payload }, false);
 
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -153,13 +155,19 @@ export async function getAllEntries() {
   });
 }
 
-export async function getEntriesByYear(year) {
+export async function getEntriesByYear(year, festivalId = 'ganesh') {
   const db = await openDB();
+  const fId = String(festivalId || 'ganesh');
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, 'readonly');
     const idx = tx.objectStore(STORE_NAME).index('year');
     const req = idx.getAll(Number(year));
-    req.onsuccess = () => resolve(sortEntries(req.result || []));
+    req.onsuccess = () => {
+      const rows = (req.result || []).filter((e) =>
+        fId === 'ganesh' ? (!e.festival_id || e.festival_id === 'ganesh') : e.festival_id === fId
+      );
+      resolve(sortEntries(rows));
+    };
     req.onerror = () => reject(req.error);
   });
 }

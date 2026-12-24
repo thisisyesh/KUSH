@@ -126,7 +126,7 @@ function makeAutoSheet(XLSX, rows, opts = {}) {
 /**
  * Export entries for a given year into a formatted multi-sheet .xlsx workbook.
  */
-export function exportLedgerToExcel(entries, year, filePrefix = 'KUSH') {
+export function exportLedgerToExcel(entries, year, filePrefix = 'KUSH', festivalName = 'Vinayaka Chavithi') {
   const XLSX = getXLSX();
   const wb = XLSX.utils.book_new();
 
@@ -185,7 +185,7 @@ export function exportLedgerToExcel(entries, year, filePrefix = 'KUSH') {
 
   // 1. Expenditure Summary
   const summaryRows = [
-    [`KUSH VINAYAKA CHAVITHI ${year} — CONSOLIDATED SUMMARY`],
+    [`KUSH ${String(festivalName || 'Vinayaka Chavithi').toUpperCase()} ${year} — CONSOLIDATED SUMMARY`],
     ['Metric', 'Amount (INR)'],
     ['Total Chanda Collection (Realized)', totalChanda],
     ['Total KUSH Members Donation (Realized)', totalMembers],

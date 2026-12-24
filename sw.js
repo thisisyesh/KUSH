@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kush-v29';
+const CACHE_NAME = 'kush-v30';
 const ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const ASSETS = [
   './assets/upi-qr.png',
   './js/config.js',
   './js/constants.js',
+  './js/festivals.js',
   './js/icons.js',
   './js/events.js',
   './js/public-calendar.js',

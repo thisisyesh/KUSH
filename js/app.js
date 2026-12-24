@@ -47,8 +47,22 @@ import {
   pullEventsFromCloud,
   pushPublicVideoToCloud,
   pullPublicVideoFromCloud,
+  pushFestivalConfigToCloud,
+  pullFestivalConfigFromCloud,
   syncWithSupabase
 } from './sync.js';
+import {
+  FESTIVAL_THEMES,
+  FESTIVAL_PRESETS,
+  getFestivals,
+  saveFestivals,
+  getActiveFestival,
+  setActiveFestival,
+  upsertFestival,
+  deleteFestival,
+  resolveFestivalTheme,
+  applyFestivalTheme
+} from './festivals.js';
 import { exportLedgerToExcel, parseMemberExcelFiles } from './excel.js';
 import {
   EVENT_CATEGORIES,
@@ -72,11 +86,13 @@ const isAdminRoute = window.__KUSH_ROUTE__ === 'admin' || /(?:^|\/)admin(?:\/|$)
 const ADMIN_PASSWORD_KEY = 'kush_admin_password';
 const DEFAULT_ADMIN_PASSWORD = 'laddu';
 
+const initialFestival = getActiveFestival();
 const state = {
   tab: 'dashboard',
   adminSubTab: 'dashboard',
   adminUnlocked: sessionStorage.getItem('kush_admin_unlocked') === '1',
-  year: Number(localStorage.getItem('kush_active_year')) || 2026,
+  festivalId: initialFestival.id,
+  year: Number(localStorage.getItem('kush_active_year')) || initialFestival.year || 2026,
   memberName: localStorage.getItem('kush_member_name') || '',
   entries: [],
   pendingCount: 0,
@@ -217,7 +233,7 @@ function populateYearSelector() {
   const years = getFestivalYears();
   if (!years.includes(state.year)) addFestivalYear(state.year);
   if (!isAdminRoute) {
-    const activeYear = new Date().getFullYear();
+    const activeYear = Number(getActiveFestival().year) || new Date().getFullYear();
     state.year = activeYear;
     sel.innerHTML = `<option value="${activeYear}">KUSH ${activeYear}</option>`;
     sel.value = String(activeYear);
@@ -255,6 +271,7 @@ function buildNav() {
 
     const adminItems = [
       { id: 'dashboard', label: 'Home', full: 'Dashboard', icon: 'home' },
+      { id: 'festivals', label: 'Festivals', full: 'Festivals & Theme', icon: 'star' },
       { id: 'blueprint', label: 'Treasury', full: 'Treasury Control', icon: 'layers' },
       { id: 'expenses', label: 'Expenses', full: 'Expenses', icon: 'expense' },
       { id: 'settlements', label: 'Settle', full: 'Settlements & Roster', icon: 'members' },
@@ -365,7 +382,12 @@ window.addEventListener('offline', () => {
 });
 
 async function loadData() {
-  state.entries = await getEntriesByYear(state.year);
+  const fest = getActiveFestival();
+  state.festivalId = fest.id;
+  applyFestivalTheme(fest);
+  const brandSub = document.querySelector('.sidebar .brand-sub');
+  if (brandSub) brandSub.textContent = isAdminRoute ? `Admin • ${fest.name}` : fest.name;
+  state.entries = await getEntriesByYear(state.year, fest.id);
   await updateSyncStatusUI();
   renderCurrentTab();
 }
@@ -961,6 +983,8 @@ function openSponsorDrawer() {
 // DIGITAL RECEIPT WITH PNG BLESSING CARD + EXACT DATE & TIME
 // ============================================================================
 async function renderReceiptCardBlob(entry, exactDateTime, receiptId) {
+  const fest = getActiveFestival();
+  const theme = resolveFestivalTheme(fest);
   const canvas = document.createElement('canvas');
   canvas.width = 840;
   canvas.height = 1040;
@@ -969,7 +993,7 @@ async function renderReceiptCardBlob(entry, exactDateTime, receiptId) {
   ctx.fillStyle = '#FAF6F0';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = '#6B1414';
+  ctx.fillStyle = theme.tickerBg;
   ctx.fillRect(0, 0, canvas.width, 320);
 
   ctx.strokeStyle = '#D97706';
@@ -982,7 +1006,7 @@ async function renderReceiptCardBlob(entry, exactDateTime, receiptId) {
     await new Promise((resolve, reject) => {
       img.onload = resolve;
       img.onerror = reject;
-      img.src = `${APP_ROOT}assets/ganesha-icon.png`;
+      img.src = `${APP_ROOT}assets/ganesha-icon.png?v=22`;
     });
     ctx.save();
     ctx.beginPath();
@@ -1000,12 +1024,12 @@ async function renderReceiptCardBlob(entry, exactDateTime, receiptId) {
   }
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#FDE68A';
+  ctx.fillStyle = theme.tickerText;
   ctx.font = 'bold 26px Georgia, serif';
-  ctx.fillText('Om Sri Ganeshaya Namaha', 420, 246);
+  ctx.fillText(fest.mantra || 'Om Sri Ganeshaya Namaha', 420, 246);
   ctx.fillStyle = '#FFF7ED';
   ctx.font = '600 18px -apple-system, sans-serif';
-  ctx.fillText(`KUSH VINAYAKA CHAVITHI ${state.year}`, 420, 282);
+  ctx.fillText(`KUSH ${String(fest.name || 'Vinayaka Chavithi').toUpperCase()} ${state.year}`, 420, 282);
 
   ctx.fillStyle = '#6B655E';
   ctx.font = '600 18px -apple-system, sans-serif';
@@ -1015,7 +1039,7 @@ async function renderReceiptCardBlob(entry, exactDateTime, receiptId) {
   ctx.font = 'bold 34px -apple-system, sans-serif';
   ctx.fillText(String(entry.name_or_item || '').slice(0, 32), 420, 442);
 
-  ctx.fillStyle = '#991B1B';
+  ctx.fillStyle = theme.brand;
   ctx.font = 'bold 72px -apple-system, sans-serif';
   ctx.fillText(formatINR(entry.amount), 420, 540);
 
@@ -1047,12 +1071,13 @@ async function renderReceiptCardBlob(entry, exactDateTime, receiptId) {
   ctx.textAlign = 'center';
   ctx.fillStyle = '#6B655E';
   ctx.font = '500 18px -apple-system, sans-serif';
-  ctx.fillText('May Lord Ganesha bless you with peace & prosperity', 420, 955);
+  ctx.fillText((fest.blessing || 'May peace and prosperity bless your family!').slice(0, 62), 420, 955);
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
 function showReceiptModal(entry) {
+  const fest = getActiveFestival();
   const exactDateTime = formatDateTime(entry.created_at, entry.date);
   const receiptId = entry.id.slice(0, 8).toUpperCase();
   const waPhone = formatWhatsAppPhone(entry.mobile);
@@ -1062,16 +1087,16 @@ function showReceiptModal(entry) {
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && !isDesktopHost;
 
   const lines = [
-    `*Om Sri Ganeshaya Namaha!*`,
+    `*${fest.mantra || 'Om Sri Ganeshaya Namaha'}!*`,
     ``,
-    `Thank you *${entry.name_or_item}* for your generous Chanda of *₹${Number(entry.amount).toLocaleString('en-IN')}* (${entry.payment_mode}) towards *KUSH Vinayaka Chavithi ${state.year}*.`,
+    `Thank you *${entry.name_or_item}* for your generous Chanda of *₹${Number(entry.amount).toLocaleString('en-IN')}* (${entry.payment_mode}) towards *KUSH ${fest.name} ${state.year}*.`,
     ``,
     `• *Receipt ID:* #${receiptId}`,
     `• *Date & Time:* ${exactDateTime}`,
     `• *Collected By:* ${entry.member_name}`
   ];
   if (entry.notes) lines.push(`• *Notes:* ${entry.notes}`);
-  lines.push(``, `May Lord Ganesha bless you and your family with peace & prosperity!`);
+  lines.push(``, fest.blessing || `May blessings bring peace & prosperity to your family!`);
   const waText = lines.join('\n');
 
   const waUrl = waPhone
@@ -1085,8 +1110,8 @@ function showReceiptModal(entry) {
   openModal('Blessing Receipt', `
     <div class="receipt-card">
       <div id="receipt-img-wrap">
-        <img src="${APP_ROOT}assets/ganesha-icon.png" alt="Lord Ganesha" class="receipt-emblem" />
-        <div class="kpi-label">KUSH Vinayaka Chavithi ${state.year}</div>
+        <img src="${APP_ROOT}assets/ganesha-icon.png?v=22" alt="KUSH" class="receipt-emblem" />
+        <div class="kpi-label">KUSH ${escapeHTML(fest.name)} ${state.year}</div>
         <div style="font-weight:700;font-size:1.1rem;">${escapeHTML(entry.name_or_item)}</div>
         <div class="receipt-amount">${formatINR(entry.amount)}</div>
         <div style="display:flex;justify-content:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
@@ -1205,8 +1230,9 @@ async function loadBuiltInSampleData() {
     { id: `sample-${y}-16`, year: y, entry_type: ENTRY_TYPES.EXPENSE, date: `${y}-09-10`, name_or_item: 'Banners & Strip Lights', category: 'Banner', amount: 3500, payment_mode: 'Cash', member_name: 'Yeshwanth', created_by: 'Sample' },
     { id: `sample-${y}-17`, year: y, entry_type: ENTRY_TYPES.ADJUSTMENT, date: `${y}-09-10`, name_or_item: 'Internal Transfer: Nani Anna → Yeshwanth', category: 'Internal Transfer', in_kind_item: 'Yeshwanth', amount: 10000, payment_mode: 'UPI', member_name: 'Nani Anna', notes: 'Festival advance', created_by: 'Sample' }
   ];
-  const added = await mergeExternalEntries(sample, false);
-  showToast(`Loaded ${added} sample entries for KUSH ${y}`);
+  const scoped = sample.map((row) => ({ ...row, id: `${state.festivalId}-${row.id}`, festival_id: state.festivalId }));
+  const added = await mergeExternalEntries(scoped, false);
+  showToast(`Loaded ${added} sample entries for ${getActiveFestival().name} ${y}`);
   await loadData();
 }
 
@@ -1282,6 +1308,7 @@ function renderCurrentTab() {
 }
 
 function renderDashboard(root, embedded = false) {
+  const fest = getActiveFestival();
   const s = computeStats(state.entries);
   const cfg = getYearConfig(state.year);
 
@@ -1290,7 +1317,7 @@ function renderDashboard(root, embedded = false) {
       ${embedded ? '' : `
       <div class="page-head">
         <div>
-          <h1 class="page-title">KUSH ${state.year} Treasury</h1>
+          <h1 class="page-title">KUSH ${escapeHTML(fest.name)} ${state.year}</h1>
           <p class="page-subtitle">Offline-first festival ledger ready for ${state.memberName || 'your team'}</p>
         </div>
       </div>`}
@@ -1298,9 +1325,9 @@ function renderDashboard(root, embedded = false) {
       <div class="treasury-hero">
         <div class="treasury-main">
           <div>
-            <div class="treasury-eyebrow">Om Sri Ganeshaya Namaha</div>
-            <div class="hero-balance" style="font-size:1.85rem;">Ready for KUSH ${state.year}</div>
-            <p class="kpi-sub">Start recording daily door-to-door Chanda offline, load a sample dataset to explore charts &amp; settlements, or import your existing <code>KUSH 2026.xlsx</code>.</p>
+            <div class="treasury-eyebrow">${escapeHTML(fest.mantra)}</div>
+            <div class="hero-balance" style="font-size:1.85rem;">Ready for ${escapeHTML(fest.name)} ${state.year}</div>
+            <p class="kpi-sub">Start recording daily Chanda offline, load a sample dataset to explore charts &amp; settlements, or import an Excel ledger.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" id="empty-chanda-btn">${iconSpan('plus')} Record First Chanda</button>
@@ -1308,7 +1335,7 @@ function renderDashboard(root, embedded = false) {
           </div>
         </div>
         <div class="treasury-art">
-          <img src="${APP_ROOT}assets/ganesha-banner.png" alt="Lord Ganesha" />
+          <img src="${APP_ROOT}assets/ganesha-icon.png?v=22" alt="KUSH Official Logo" />
         </div>
       </div>
     `;
@@ -1366,7 +1393,7 @@ function renderDashboard(root, embedded = false) {
         </div>
       </div>
       <div class="treasury-art">
-        <img src="${APP_ROOT}assets/ganesha-banner.png" alt="Lord Ganesha" />
+        <img src="${APP_ROOT}assets/ganesha-icon.png?v=22" alt="KUSH Official Logo" />
       </div>
     </div>
 
@@ -1516,7 +1543,7 @@ function renderDashboard(root, embedded = false) {
   `;
 
   document.getElementById('dash-export-btn')?.addEventListener('click', () => {
-    const file = exportLedgerToExcel(state.entries, state.year, state.memberName || 'KUSH');
+    const file = exportLedgerToExcel(state.entries, state.year, state.memberName || 'KUSH', getActiveFestival().name);
     showToast(`Downloaded ${file}`);
   });
   document.getElementById('dash-chanda-btn')?.addEventListener('click', () => openChandaDrawer());
@@ -1540,6 +1567,7 @@ function getTodayChandaContext() {
 }
 
 function renderChandaTab(root) {
+  const fest = getActiveFestival();
   const ctx = getTodayChandaContext();
   const cashCount = ctx.todayEntries.filter((e) => isCashMode(e.payment_mode)).length;
   const upiCount = ctx.todayEntries.filter((e) => !isCashMode(e.payment_mode) && !isNonMonetaryMode(e.payment_mode)).length;
@@ -1559,7 +1587,7 @@ function renderChandaTab(root) {
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <h1 class="page-title">Today's Chanda Dashboard</h1>
+        <h1 class="page-title">${escapeHTML(fest.name)} — Today's Chanda</h1>
         <p class="page-subtitle">${escapeHTML(formatEventDateParts(ctx.today).full)} • Active collector: <strong>${escapeHTML(state.memberName || 'Select Member')}</strong></p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1589,7 +1617,7 @@ function renderChandaTab(root) {
         </div>
       </div>
       <div class="treasury-art">
-        <img src="${APP_ROOT}assets/ganesha-banner.png" alt="KUSH Official Logo" />
+        <img src="${APP_ROOT}assets/ganesha-icon.png?v=22" alt="KUSH Official Logo" />
       </div>
     </div>
 
@@ -1682,7 +1710,8 @@ function renderChandaTab(root) {
 }
 
 function renderChandaCalendar(root) {
-  const allEvents = getEvents(state.year);
+  const fest = getActiveFestival();
+  const allEvents = getEvents(state.year, fest.id);
   if (allEvents.length > 0 && !state.chandaCalMonthSet && /^\d{4}-\d{2}-\d{2}$/.test(allEvents[0].date)) {
     state.chandaCalMonth = Number(allEvents[0].date.split('-')[1]) - 1;
     state.chandaCalMonthSet = true;
@@ -1696,8 +1725,8 @@ function renderChandaCalendar(root) {
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <h1 class="page-title">KUSH ${state.year} Events Calendar</h1>
-        <p class="page-subtitle">Official festival pooja, Annadanam, cultural &amp; Nimajjanam schedule</p>
+        <h1 class="page-title">KUSH ${escapeHTML(fest.name)} ${state.year}</h1>
+        <p class="page-subtitle">${escapeHTML(fest.tagline)}</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         ${state.chandaCalDate ? `<button type="button" class="btn btn-secondary btn-sm" id="chanda-clear-date">Showing ${escapeHTML(formatEventDateParts(state.chandaCalDate).full)} ✕</button>` : ''}
@@ -2477,16 +2506,17 @@ function renderAdminTab(root) {
   root.innerHTML = `
     <div class="print-only-head">
       <div>
-        <strong style="font-size:1.15rem;color:#6b1414;">KUSH — Vinayaka Chavithi ${state.year} Financial Statement</strong>
+        <strong style="font-size:1.15rem;color:var(--brand);">KUSH — ${escapeHTML(getActiveFestival().name)} ${state.year} Financial Statement</strong>
         <div style="font-size:0.78rem;color:#57524b;">Kummarathopu Usthava Samithi Hungama • Generated ${escapeHTML(formatDateTime(new Date().toISOString()))}</div>
       </div>
     </div>
     <div class="page-head no-print">
       <div>
         <h1 class="page-title">Admin Command Center</h1>
-        <p class="page-subtitle">Treasury reconciliation, collector settlements, 10-member Excel consolidation &amp; forensic audit</p>
+        <p class="page-subtitle">Live Festival: <strong>${escapeHTML(getActiveFestival().name)}</strong> • Treasury, collector settlements, Excel consolidation &amp; audit</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" id="admin-live-fest-btn">${iconSpan('star')} Live: ${escapeHTML(getActiveFestival().name)}</button>
         <button class="btn btn-primary btn-sm" id="admin-add-exp-btn">${iconSpan('expense')} + Expense</button>
         <button class="btn btn-secondary btn-sm" id="admin-change-pwd-btn">${iconSpan('lock')} Change Password</button>
         <button class="btn btn-secondary btn-sm" id="admin-print-btn">${iconSpan('print')} Print Report</button>
@@ -2497,16 +2527,22 @@ function renderAdminTab(root) {
     <div class="admin-main" id="admin-sub-content"></div>
   `;
 
+  document.getElementById('admin-live-fest-btn').addEventListener('click', () => {
+    state.adminSubTab = 'festivals';
+    buildNav();
+    renderAdminTab(root);
+  });
   document.getElementById('admin-add-exp-btn').addEventListener('click', openExpenseDrawer);
   document.getElementById('admin-change-pwd-btn').addEventListener('click', openChangePasswordModal);
   document.getElementById('admin-print-btn').addEventListener('click', () => window.print());
   document.getElementById('admin-master-export').addEventListener('click', () => {
-    const file = exportLedgerToExcel(state.entries, state.year, 'KUSH_ADMIN_MASTER');
+    const file = exportLedgerToExcel(state.entries, state.year, 'KUSH_ADMIN_MASTER', getActiveFestival().name);
     showToast(`Exported ${file}`);
   });
 
   const subRoot = document.getElementById('admin-sub-content');
   if (state.adminSubTab === 'dashboard') renderDashboard(subRoot, true);
+  else if (state.adminSubTab === 'festivals') renderAdminFestivals(subRoot);
   else if (state.adminSubTab === 'blueprint') renderAdminBlueprint(subRoot);
   else if (state.adminSubTab === 'expenses') renderExpensesTab(subRoot);
   else if (state.adminSubTab === 'settlements') renderAdminSettlements(subRoot);
@@ -2570,16 +2606,199 @@ function openAdminEventModal(existing = null, onSaved = null) {
       venue: fd.get('venue'),
       description: fd.get('description'),
       featured: fd.get('featured') === 'on'
-    });
+    }, state.festivalId);
     closeModal();
     showToast(isEdit ? 'Event updated on public calendar' : 'Event added to public calendar');
-    pushEventsToCloud(state.year, getEvents(state.year));
+    pushEventsToCloud(state.year, getEvents(state.year, state.festivalId), state.festivalId);
     if (typeof onSaved === 'function') onSaved();
   });
 }
 
+function openFestivalModal(existing = null, onSaved = null) {
+  const isEdit = Boolean(existing);
+  const initTheme = existing?.themeId || 'gangamma';
+  openModal(isEdit ? `Edit ${existing.name}` : 'Add New Festival', `
+    ${isEdit ? '' : `
+      <div class="kpi-label" style="margin-bottom:6px;">Quick Presets</div>
+      <div class="chip-row" style="margin-bottom:12px;">
+        ${FESTIVAL_PRESETS.map((p) => `<button type="button" class="amount-chip fest-preset-chip" data-preset="${escapeHTML(p.id)}">${escapeHTML(p.name)}</button>`).join('')}
+      </div>
+    `}
+    <form id="festival-form" class="form-grid">
+      <div class="form-group">
+        <label>Festival Name *</label>
+        <input type="text" name="name" id="fest-name-input" class="form-control" value="${escapeHTML(existing?.name || '')}" placeholder="e.g. Gangamma Jathara" required autofocus />
+      </div>
+      <div class="form-group">
+        <label>Festival Year *</label>
+        <input type="number" name="year" id="fest-year-input" class="form-control" min="2020" max="2100" value="${existing?.year || state.year}" required />
+      </div>
+      <div class="form-group" style="grid-column: 1 / -1;">
+        <label>Theme Palette *</label>
+        <input type="hidden" name="themeId" id="fest-theme-input" value="${escapeHTML(initTheme)}" />
+        <div class="swatch-picker">
+          ${Object.values(FESTIVAL_THEMES).map((t) => `
+            <button type="button" class="swatch-option ${initTheme === t.id ? 'active' : ''}" data-theme="${escapeHTML(t.id)}">
+              <span class="swatch-dot" style="background:linear-gradient(135deg, ${t.brand}, ${t.tickerText});"></span>
+              <span>${escapeHTML(t.label)}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Blessing / Top Mantra *</label>
+        <input type="text" name="mantra" id="fest-mantra-input" class="form-control" value="${escapeHTML(existing?.mantra || FESTIVAL_PRESETS[1].mantra)}" placeholder="e.g. Om Sri Gangamma Thalli Namaha" required />
+      </div>
+      <div class="form-group">
+        <label>Default Venue</label>
+        <input type="text" name="venue" id="fest-venue-input" class="form-control" value="${escapeHTML(existing?.venue || 'KUSH Pandal, Kummarathopu')}" />
+      </div>
+      <div class="form-group" style="grid-column: 1 / -1;">
+        <label>Receipt Closing Blessing</label>
+        <input type="text" name="blessing" id="fest-blessing-input" class="form-control" value="${escapeHTML(existing?.blessing || FESTIVAL_PRESETS[1].blessing)}" />
+      </div>
+      <div class="form-group" style="grid-column: 1 / -1;">
+        <label>Public Page Tagline</label>
+        <input type="text" name="tagline" id="fest-tagline-input" class="form-control" value="${escapeHTML(existing?.tagline || '')}" placeholder="Shown under title on public page (/)" />
+      </div>
+      <div style="grid-column: 1 / -1; margin-top:4px;">
+        <button type="submit" class="btn btn-primary full-width">${iconSpan('star')} ${isEdit ? 'Save Festival & Theme' : 'Create Festival'}</button>
+      </div>
+    </form>
+  `);
+
+  const form = document.getElementById('festival-form');
+  const setThemeSelection = (tId) => {
+    document.getElementById('fest-theme-input').value = tId;
+    form.querySelectorAll('.swatch-option').forEach((b) => b.classList.toggle('active', b.dataset.theme === tId));
+  };
+  form.querySelectorAll('.swatch-option').forEach((btn) => {
+    btn.addEventListener('click', () => setThemeSelection(btn.dataset.theme));
+  });
+  document.querySelectorAll('.fest-preset-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const p = FESTIVAL_PRESETS.find((x) => x.id === chip.dataset.preset);
+      if (!p) return;
+      document.getElementById('fest-name-input').value = p.name;
+      document.getElementById('fest-mantra-input').value = p.mantra;
+      document.getElementById('fest-venue-input').value = p.venue;
+      document.getElementById('fest-blessing-input').value = p.blessing;
+      document.getElementById('fest-tagline-input').value = p.tagline;
+      setThemeSelection(p.themeId);
+    });
+  });
+
+  withSubmitLock(form, async (ev) => {
+    const fd = new FormData(ev.target);
+    const saved = upsertFestival({
+      id: existing?.id,
+      name: fd.get('name'),
+      year: Number(fd.get('year')),
+      themeId: fd.get('themeId'),
+      mantra: fd.get('mantra'),
+      venue: fd.get('venue'),
+      blessing: fd.get('blessing'),
+      tagline: fd.get('tagline')
+    });
+    if (saved.id === state.festivalId) {
+      applyFestivalTheme(saved);
+    }
+    pushFestivalConfigToCloud(getActiveFestival().id, getFestivals());
+    closeModal();
+    showToast(isEdit ? `Updated ${saved.name}` : `Added festival: ${saved.name}`);
+    if (typeof onSaved === 'function') onSaved(saved);
+  });
+}
+
+function renderAdminFestivals(subRoot) {
+  const active = getActiveFestival();
+  const festivals = getFestivals();
+
+  subRoot.innerHTML = `
+    <div class="card">
+      <div class="section-header">
+        <div>
+          <h3 class="section-title">Festivals &amp; Live Theme Control (${festivals.length})</h3>
+          <p class="kpi-sub">Making a festival <strong>Live</strong> updates the theme colors, events calendar, receipts &amp; active ledger across <code>/</code>, <code>/chanda</code>, and <code>/admin</code>.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="admin-add-fest-btn">${iconSpan('plus')} Add Festival</button>
+      </div>
+
+      <div class="festival-grid">
+        ${festivals.map((f) => {
+          const isLive = f.id === active.id;
+          const theme = resolveFestivalTheme(f);
+          const evCount = getEvents(f.year || state.year, f.id).length;
+          return `
+            <div class="festival-card ${isLive ? 'is-live' : ''}">
+              <div class="festival-swatch-bar" style="background:linear-gradient(90deg, ${theme.heroStart}, ${theme.brand}, ${theme.tickerText});"></div>
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div>
+                  <h4 style="font-size:1.02rem;font-weight:700;color:var(--ink);">${escapeHTML(f.name)} (${escapeHTML(String(f.year || state.year))})</h4>
+                  <div class="kpi-sub">${escapeHTML(f.mantra)}</div>
+                </div>
+                ${isLive ? '<span class="badge badge-synced">LIVE NOW</span>' : '<span class="badge badge-upi">Standby</span>'}
+              </div>
+              <div class="kpi-sub">${escapeHTML(theme.label)} • ${evCount} calendar ${evCount === 1 ? 'event' : 'events'}</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px;">
+                ${isLive ? '' : `<button type="button" class="btn btn-primary btn-sm btn-make-live-fest" data-id="${escapeHTML(f.id)}">Make Live</button>`}
+                <button type="button" class="btn btn-secondary btn-sm btn-edit-fest" data-id="${escapeHTML(f.id)}">${iconSpan('edit')} Edit</button>
+                ${isLive ? '' : `<button type="button" class="btn btn-ghost btn-sm btn-del-fest" data-id="${escapeHTML(f.id)}" title="Delete Festival">${iconSpan('trash')}</button>`}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('admin-add-fest-btn').addEventListener('click', () => {
+    openFestivalModal(null, () => renderAdminFestivals(subRoot));
+  });
+
+  subRoot.querySelectorAll('.btn-make-live-fest').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const next = setActiveFestival(btn.dataset.id);
+      state.festivalId = next.id;
+      if (next.year) state.year = Number(next.year);
+      addFestivalYear(state.year);
+      populateYearSelector();
+      state.chandaCalMonthSet = false;
+      applyFestivalTheme(next);
+      pushFestivalConfigToCloud(next.id, getFestivals());
+      showToast(`${next.name} is now LIVE across the site!`);
+      await loadData();
+      buildNav();
+    });
+  });
+
+  subRoot.querySelectorAll('.btn-edit-fest').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = festivals.find((x) => x.id === btn.dataset.id);
+      if (target) openFestivalModal(target, async () => {
+        await loadData();
+        buildNav();
+      });
+    });
+  });
+
+  subRoot.querySelectorAll('.btn-del-fest').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      try {
+        deleteFestival(btn.dataset.id);
+        pushFestivalConfigToCloud(getActiveFestival().id, getFestivals());
+        showToast('Festival removed');
+        renderAdminFestivals(subRoot);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
+}
+
 function renderAdminCalendar(subRoot) {
-  const events = getEvents(state.year);
+  const fest = getActiveFestival();
+  const events = getEvents(state.year, fest.id);
 
   subRoot.innerHTML = `
     <div class="card">
@@ -2641,9 +2860,9 @@ function renderAdminCalendar(subRoot) {
   });
 
   document.getElementById('admin-seed-events-btn').addEventListener('click', () => {
-    const list = resetSampleEvents(state.year);
-    pushEventsToCloud(state.year, list);
-    showToast(`Loaded ${list.length} sample events for KUSH ${state.year}`);
+    const list = resetSampleEvents(state.year, state.festivalId);
+    pushEventsToCloud(state.year, list, state.festivalId);
+    showToast(`Loaded ${list.length} sample events for ${getActiveFestival().name} ${state.year}`);
     renderAdminCalendar(subRoot);
   });
 
@@ -2656,8 +2875,8 @@ function renderAdminCalendar(subRoot) {
 
   subRoot.querySelectorAll('.btn-del-event').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const next = deleteEvent(state.year, btn.dataset.id);
-      pushEventsToCloud(state.year, next);
+      const next = deleteEvent(state.year, btn.dataset.id, state.festivalId);
+      pushEventsToCloud(state.year, next, state.festivalId);
       showToast('Event removed from calendar');
       renderAdminCalendar(subRoot);
     });
@@ -3530,10 +3749,10 @@ function openProfileModal() {
 }
 
 function openPublicVideoModal() {
-  const current = getPublicVideo(state.year);
+  const current = getPublicVideo(state.year, state.festivalId);
   openModal('Main Page YouTube Video', `
     <p class="kpi-sub" style="margin-bottom:12px;">
-      Paste any YouTube video or livestream link below to display it directly on the main public page (<code>/</code>).
+      Paste any YouTube video or livestream link below to display it on the public page (<code>/</code>) for <strong>${escapeHTML(getActiveFestival().name)}</strong>.
     </p>
     <form id="public-video-form" style="display:flex;flex-direction:column;gap:12px;">
       <div class="form-group">
@@ -3542,7 +3761,7 @@ function openPublicVideoModal() {
       </div>
       <div class="form-group">
         <label>Video Title / Caption (Optional)</label>
-        <input type="text" name="title" class="form-control" value="${escapeHTML(current?.title || '')}" placeholder="e.g. KUSH ${state.year} Live Darshan" />
+        <input type="text" name="title" class="form-control" value="${escapeHTML(current?.title || '')}" placeholder="e.g. KUSH ${escapeHTML(getActiveFestival().name)} Live" />
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="submit" class="btn btn-primary" style="flex:1;">${iconSpan('video')} Publish to Main Page</button>
@@ -3564,15 +3783,15 @@ function openPublicVideoModal() {
       url,
       title,
       updatedBy: state.memberName || (isAdminRoute ? 'Admin' : 'Collector')
-    });
-    pushPublicVideoToCloud(state.year, saved);
+    }, state.festivalId);
+    pushPublicVideoToCloud(state.year, saved, state.festivalId);
     closeModal();
     showToast('YouTube video published on main page (/)');
   });
 
   document.getElementById('btn-remove-yt')?.addEventListener('click', () => {
-    clearPublicVideo(state.year);
-    pushPublicVideoToCloud(state.year, null);
+    clearPublicVideo(state.year, state.festivalId);
+    pushPublicVideoToCloud(state.year, null, state.festivalId);
     closeModal();
     showToast('YouTube video removed from main page');
   });
@@ -3634,6 +3853,7 @@ document.getElementById('mobile-quick-pill')?.addEventListener('click', () => {
 
 (async function init() {
   const gotSyncLink = consumeSyncLinkParam();
+  applyFestivalTheme(getActiveFestival());
   buildNav();
   updateUserLabels();
   await loadData();
@@ -3645,19 +3865,40 @@ document.getElementById('mobile-quick-pill')?.addEventListener('click', () => {
   }
   runSync(true);
   if (isSupabaseConfigured()) {
-    pullEventsFromCloud(state.year).then((remote) => {
+    pullFestivalConfigFromCloud().then(async (cloudFest) => {
+      if (cloudFest) {
+        saveFestivals(cloudFest.festivals);
+        if (cloudFest.activeFestivalId) {
+          const active = setActiveFestival(cloudFest.activeFestivalId);
+          state.festivalId = active.id;
+          if (active.year) state.year = Number(active.year);
+          populateYearSelector();
+          await loadData();
+          buildNav();
+        }
+      }
+    });
+    pullEventsFromCloud(state.year, state.festivalId).then((remote) => {
       if (remote) {
-        saveEvents(state.year, remote);
+        saveEvents(state.year, remote, state.festivalId);
         if ((isAdminRoute && state.adminSubTab === 'calendar') || (!isAdminRoute && state.tab === 'calendar')) {
           renderCurrentTab();
         }
       }
     });
-    pullPublicVideoFromCloud(state.year).then((remoteVid) => {
+    pullPublicVideoFromCloud(state.year, state.festivalId).then((remoteVid) => {
       if (remoteVid !== undefined) {
-        if (remoteVid) savePublicVideo(state.year, remoteVid);
-        else clearPublicVideo(state.year);
+        if (remoteVid) savePublicVideo(state.year, remoteVid, state.festivalId);
+        else clearPublicVideo(state.year, state.festivalId);
       }
     });
   }
 })();
+
+window.addEventListener('storage', (e) => {
+  if (e.key === 'kush_festivals_v1' || e.key === 'kush_active_festival_v1') {
+    state.chandaCalMonthSet = false;
+    loadData();
+    buildNav();
+  }
+});

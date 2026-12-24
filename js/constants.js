@@ -128,6 +128,7 @@ export const ENTRY_TYPE_LABELS = {
 export const SUPABASE_SQL_SNIPPET = `CREATE TABLE IF NOT EXISTS public.ledger_entries (
   id TEXT PRIMARY KEY,
   year INTEGER NOT NULL,
+  festival_id TEXT NOT NULL DEFAULT 'ganesh',
   entry_type TEXT NOT NULL CHECK (
     entry_type IN ('chanda', 'member_donation', 'sponsor', 'expense', 'adjustment')
   ),

@@ -1,6 +1,12 @@
-// KUSH — Public Events Calendar (General People View Only)
+// KUSH — Public Events Calendar (Follows Active Live Festival & Theme)
 import { escapeHTML, getFestivalYears } from './constants.js';
 import { ICONS } from './icons.js';
+import {
+  getActiveFestival,
+  saveFestivals,
+  setActiveFestival,
+  applyFestivalTheme
+} from './festivals.js';
 import {
   EVENT_CATEGORIES,
   getEvents,
@@ -12,7 +18,12 @@ import {
   categoryBadgeClass,
   buildMonthGridHTML
 } from './events.js';
-import { consumeSyncLinkParam, pullEventsFromCloud, pullPublicVideoFromCloud } from './sync.js';
+import {
+  consumeSyncLinkParam,
+  pullFestivalConfigFromCloud,
+  pullEventsFromCloud,
+  pullPublicVideoFromCloud
+} from './sync.js';
 
 const APP_ROOT = new URL('../', import.meta.url).href;
 
@@ -20,11 +31,13 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register(`${APP_ROOT}sw.js`, { scope: APP_ROOT, updateViaCache: 'none' }).catch(() => {});
 }
 
+const initialFest = getActiveFestival();
 const state = {
-  year: Number(localStorage.getItem('kush_active_year')) || 2026,
+  festivalId: initialFest.id,
+  year: Number(localStorage.getItem('kush_active_year')) || initialFest.year || 2026,
   category: 'all',
   selectedDate: '',
-  monthIndex: 8 // September by default, auto-syncs to first event month
+  monthIndex: 8
 };
 
 function iconSpan(name) {
@@ -32,7 +45,7 @@ function iconSpan(name) {
 }
 
 function syncDefaultMonth() {
-  const all = getEvents(state.year);
+  const all = getEvents(state.year, state.festivalId);
   if (all.length > 0 && /^\d{4}-\d{2}-\d{2}$/.test(all[0].date)) {
     state.monthIndex = Number(all[0].date.split('-')[1]) - 1;
   } else {
@@ -48,25 +61,30 @@ function populateYears() {
 }
 
 function render() {
-  const allEvents = getEvents(state.year);
+  const fest = getActiveFestival();
+  state.festivalId = fest.id;
+  applyFestivalTheme(fest);
+  document.title = `KUSH — ${fest.name} Events Calendar`;
+
+  const subEl = document.querySelector('.public-brand .brand-sub');
+  if (subEl) subEl.textContent = fest.name;
+
+  const allEvents = getEvents(state.year, fest.id);
   const filtered = allEvents.filter((e) => {
     if (state.category !== 'all' && e.category !== state.category) return false;
     if (state.selectedDate && e.date !== state.selectedDate) return false;
     return true;
   });
-
-  const video = getPublicVideo(state.year);
+  const video = getPublicVideo(state.year, fest.id);
 
   const root = document.getElementById('public-calendar-root');
   root.innerHTML = `
     <div class="treasury-hero">
       <div class="treasury-main">
         <div>
-          <div class="treasury-eyebrow">Om Sri Ganeshaya Namaha</div>
-          <h1 class="page-title" style="font-size:1.75rem;margin-top:4px;">KUSH ${state.year} Events Calendar</h1>
-          <p class="page-subtitle" style="margin-top:6px;">
-            Kummarathopu Usthava Samithi Hungama — festival poojas, Annadanam timings, cultural programs &amp; Nimajjanam schedule.
-          </p>
+          <div class="treasury-eyebrow">${escapeHTML(fest.mantra)}</div>
+          <h1 class="page-title" style="font-size:1.75rem;margin-top:4px;">KUSH ${escapeHTML(fest.name)} ${state.year}</h1>
+          <p class="page-subtitle" style="margin-top:6px;">${escapeHTML(fest.tagline)}</p>
         </div>
         <div class="hero-meta">
           <span><strong>${allEvents.length}</strong> scheduled ${allEvents.length === 1 ? 'event' : 'events'}</span>
@@ -74,7 +92,7 @@ function render() {
         </div>
       </div>
       <div class="treasury-art">
-        <img src="${APP_ROOT}assets/ganesha-banner.png" alt="KUSH Official Logo" />
+        <img src="${APP_ROOT}assets/ganesha-icon.png?v=22" alt="KUSH Official Logo" />
       </div>
     </div>
 
@@ -82,7 +100,7 @@ function render() {
       <div class="card video-feature-card">
         <div class="section-header" style="margin-bottom:12px;">
           <div>
-            <h3 class="section-title">${iconSpan('video')} ${escapeHTML(video.title || `KUSH ${state.year} Featured Video`)}</h3>
+            <h3 class="section-title">${iconSpan('video')} ${escapeHTML(video.title || `KUSH ${fest.name} ${state.year} Featured Video`)}</h3>
             <p class="kpi-sub">Shared by KUSH Team</p>
           </div>
           <span class="badge badge-brand">YouTube</span>
@@ -109,7 +127,7 @@ function render() {
         <div class="section-header" style="margin-bottom:14px;">
           <div>
             <h3 class="section-title">Festival Schedule (${filtered.length})</h3>
-            <p class="kpi-sub">All times in IST • Kummarathopu Pandal</p>
+            <p class="kpi-sub">All times in IST • ${escapeHTML(fest.venue || 'Kummarathopu Pandal')}</p>
           </div>
           <div class="segmented-bar" id="pub-cat-filter">
             <button type="button" class="seg-btn ${state.category === 'all' ? 'active' : ''}" data-cat="all">All</button>
@@ -191,22 +209,37 @@ syncDefaultMonth();
 render();
 
 async function refreshCloudEvents() {
-  const [remoteEvents, remoteVideo] = await Promise.all([
-    pullEventsFromCloud(state.year),
-    pullPublicVideoFromCloud(state.year)
-  ]);
+  const cloudFest = await pullFestivalConfigFromCloud();
   let changed = false;
+  if (cloudFest) {
+    saveFestivals(cloudFest.festivals);
+    if (cloudFest.activeFestivalId) {
+      const active = setActiveFestival(cloudFest.activeFestivalId);
+      state.festivalId = active.id;
+      if (active.year) state.year = active.year;
+    }
+    syncDefaultMonth();
+    changed = true;
+  }
+
+  const [remoteEvents, remoteVideo] = await Promise.all([
+    pullEventsFromCloud(state.year, state.festivalId),
+    pullPublicVideoFromCloud(state.year, state.festivalId)
+  ]);
   if (remoteEvents) {
-    saveEvents(state.year, remoteEvents);
+    saveEvents(state.year, remoteEvents, state.festivalId);
     syncDefaultMonth();
     changed = true;
   }
   if (remoteVideo !== undefined) {
-    if (remoteVideo) savePublicVideo(state.year, remoteVideo);
-    else clearPublicVideo(state.year);
+    if (remoteVideo) savePublicVideo(state.year, remoteVideo, state.festivalId);
+    else clearPublicVideo(state.year, state.festivalId);
     changed = true;
   }
-  if (changed) render();
+  if (changed) {
+    populateYears();
+    render();
+  }
 }
 refreshCloudEvents();
 
@@ -220,5 +253,8 @@ document.getElementById('pub-year-select').addEventListener('change', (e) => {
 });
 
 window.addEventListener('storage', (e) => {
-  if (e.key === 'kush_events_v1' || e.key === 'kush_public_video_v1') render();
+  if (['kush_events_v1', 'kush_public_video_v1', 'kush_festivals_v1', 'kush_active_festival_v1'].includes(e.key)) {
+    syncDefaultMonth();
+    render();
+  }
 });

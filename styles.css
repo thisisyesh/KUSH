@@ -220,9 +220,9 @@ body.modal-open { overflow: hidden; }
 .top-ticker {
   width: 100%;
   overflow: hidden;
-  background: #6b1414;
-  color: #fde68a;
-  border-bottom: 1px solid rgba(217, 119, 6, 0.35);
+  background: var(--ticker-bg, #6b1414);
+  color: var(--ticker-text, #fde68a);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
   height: 30px;
   display: flex;
   align-items: center;
@@ -414,19 +414,23 @@ body.modal-open { overflow: hidden; }
 .treasury-art {
   position: relative;
   min-height: 180px;
-  background: radial-gradient(circle at center, #6b1414 0%, #2d0909 100%);
+  background: radial-gradient(circle at center, var(--hero-start, #6b1414) 0%, var(--hero-end, #2d0909) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  padding: 14px;
 }
 
 .treasury-art img {
-  width: 100%;
-  height: 100%;
+  width: auto;
+  height: auto;
+  max-width: 86%;
+  max-height: 200px;
   object-fit: contain;
   object-position: center;
   display: block;
+  filter: drop-shadow(0 0 24px rgba(253, 230, 138, 0.35));
 }
 
 /* Grids & Cards */
@@ -697,6 +701,16 @@ tr.highlight-row td { background: #fef3c7 !important; }
 .video-embed-wrap { position: relative; width: 100%; padding-top: 56.25%; border-radius: 12px; overflow: hidden; background: #161412; border: 1px solid var(--border); }
 .video-embed-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
+/* Multi-Festival Cards & Theme Swatches */
+.festival-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; }
+.festival-card { border: 1px solid var(--border); border-radius: 14px; padding: 16px; background: var(--surface-muted); display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; }
+.festival-card.is-live { border-color: var(--brand); background: var(--surface); box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 16%, transparent); }
+.festival-swatch-bar { height: 6px; border-radius: 999px; margin-bottom: 2px; }
+.swatch-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.swatch-option { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; background: var(--surface); cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 600; color: var(--ink); text-align: left; }
+.swatch-option.active { border-color: var(--brand); background: var(--brand-soft); }
+.swatch-dot { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.12); }
+
 @media (max-width: 860px) {
   .public-cal-layout { grid-template-columns: 1fr; }
 }
@@ -912,7 +926,7 @@ tr.highlight-row td { background: #fef3c7 !important; }
     justify-content: space-between;
     padding-bottom: 10px;
     margin-bottom: 14px;
-    border-bottom: 2px solid #991b1b;
+    border-bottom: 2px solid var(--brand);
   }
   .content { padding: 0 !important; max-width: 100% !important; }
   .card, .treasury-hero, .reconcile-banner { box-shadow: none !important; border: 1px solid #d4cdc0 !important; break-inside: avoid; }

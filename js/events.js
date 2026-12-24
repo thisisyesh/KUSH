@@ -27,11 +27,17 @@ export function parseYouTubeVideoId(rawUrl) {
   }
 }
 
-export function getPublicVideo(year) {
-  const yKey = String(Number(year) || 2026);
+function videoKey(year, festivalId = 'ganesh') {
+  const y = String(Number(year) || 2026);
+  const f = String(festivalId || 'ganesh');
+  return f === 'ganesh' ? y : `${f}:${y}`;
+}
+
+export function getPublicVideo(year, festivalId = 'ganesh') {
+  const key = videoKey(year, festivalId);
   try {
     const map = JSON.parse(localStorage.getItem(VIDEO_STORAGE_KEY) || '{}');
-    const item = map && typeof map === 'object' ? map[yKey] : null;
+    const item = map && typeof map === 'object' ? map[key] : null;
     if (item && item.videoId && /^[A-Za-z0-9_-]{11}$/.test(item.videoId)) return item;
   } catch {
     // ignore
@@ -39,8 +45,8 @@ export function getPublicVideo(year) {
   return null;
 }
 
-export function savePublicVideo(year, payload) {
-  const yKey = String(Number(year) || 2026);
+export function savePublicVideo(year, payload, festivalId = 'ganesh') {
+  const key = videoKey(year, festivalId);
   let map = {};
   try {
     const raw = JSON.parse(localStorage.getItem(VIDEO_STORAGE_KEY) || '{}');
@@ -49,27 +55,28 @@ export function savePublicVideo(year, payload) {
     map = {};
   }
   if (!payload) {
-    delete map[yKey];
+    delete map[key];
     localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(map));
     return null;
   }
   const videoId = parseYouTubeVideoId(payload.url || payload.videoId);
   if (!videoId) throw new Error('Enter a valid YouTube video or live stream URL.');
   const rec = {
-    year: Number(yKey),
+    year: Number(year) || 2026,
+    festivalId: String(festivalId || 'ganesh'),
     url: String(payload.url || `https://www.youtube.com/watch?v=${videoId}`).trim(),
     videoId,
     title: String(payload.title || '').trim(),
     updatedBy: String(payload.updatedBy || 'Collector').trim(),
     updatedAt: String(payload.updatedAt || new Date().toISOString())
   };
-  map[yKey] = rec;
+  map[key] = rec;
   localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(map));
   return rec;
 }
 
-export function clearPublicVideo(year) {
-  return savePublicVideo(year, null);
+export function clearPublicVideo(year, festivalId = 'ganesh') {
+  return savePublicVideo(year, null, festivalId);
 }
 
 export const EVENT_CATEGORIES = [
@@ -81,8 +88,83 @@ export const EVENT_CATEGORIES = [
   'Community'
 ];
 
-export function getDefaultEventsForYear(year) {
+export function getDefaultEventsForYear(year, festivalId = 'ganesh') {
   const y = Number(year) || 2026;
+  const f = String(festivalId || 'ganesh');
+  if (f === 'gangamma' || f.includes('gangamma')) {
+    return [
+      {
+        id: `evt-${f}-${y}-1`,
+        year: y,
+        date: `${y}-05-12`,
+        time: '06:00 AM',
+        title: 'Suprabhatham & Ammavari Abhishekam',
+        category: 'Pooja',
+        venue: 'Kummarathopu Gangamma Temple & Pandal',
+        description: 'Early morning Gangamma Thalli Panchamruta Abhishekam, Haldi-Kumkum Alankaram & first Aarati.',
+        featured: true
+      },
+      {
+        id: `evt-${f}-${y}-2`,
+        year: y,
+        date: `${y}-05-13`,
+        time: '09:00 AM',
+        title: 'Bonam & Pongali Offerings',
+        category: 'Pooja',
+        venue: 'Kummarathopu Gangamma Temple & Pandal',
+        description: 'Traditional Bonam pots, Pongali naivedyam, and saree offerings by all devotees.',
+        featured: true
+      },
+      {
+        id: `evt-${f}-${y}-3`,
+        year: y,
+        date: `${y}-05-14`,
+        time: '12:30 PM',
+        title: 'Grand Gramadevata Annadanam',
+        category: 'Annadanam',
+        venue: 'KUSH Annadanam Hall',
+        description: 'Community Annadanam feast served to all villagers, guests, and devotees.',
+        featured: true
+      },
+      {
+        id: `evt-${f}-${y}-4`,
+        year: y,
+        date: `${y}-05-15`,
+        time: '06:30 PM',
+        title: 'Jathara Shobha Yatra & Folk Drums',
+        category: 'Cultural',
+        venue: 'Starts at Kummarathopu Pandal',
+        description: 'Traditional Jathara procession with dappu drums, kolatam, and evening Deepotsavam.',
+        featured: true
+      }
+    ];
+  }
+  if (f !== 'ganesh') {
+    return [
+      {
+        id: `evt-${f}-${y}-1`,
+        year: y,
+        date: `${y}-10-15`,
+        time: '07:30 AM',
+        title: 'Opening Maha Pooja & Kalasha Sthapana',
+        category: 'Pooja',
+        venue: 'KUSH Pandal, Kummarathopu',
+        description: 'Auspicious opening ceremony and morning community prayers.',
+        featured: true
+      },
+      {
+        id: `evt-${f}-${y}-2`,
+        year: y,
+        date: `${y}-10-16`,
+        time: '12:30 PM',
+        title: 'Community Annadanam & Prasadam',
+        category: 'Annadanam',
+        venue: 'KUSH Annadanam Hall',
+        description: 'Afternoon feast and prasadam distribution for all devotees.',
+        featured: true
+      }
+    ];
+  }
   return [
     {
       id: `evt-${y}-1`,
@@ -175,11 +257,11 @@ function sortEvents(list) {
   );
 }
 
-export function getEvents(year) {
-  const yKey = String(Number(year) || 2026);
+export function getEvents(year, festivalId = 'ganesh') {
+  const yKey = videoKey(year, festivalId);
   const map = readAllEventsMap();
   if (!Object.prototype.hasOwnProperty.call(map, yKey)) {
-    const defaults = getDefaultEventsForYear(Number(yKey));
+    const defaults = getDefaultEventsForYear(Number(year) || 2026, festivalId);
     map[yKey] = defaults;
     writeAllEventsMap(map);
     return sortEvents(defaults);
@@ -188,17 +270,17 @@ export function getEvents(year) {
   return sortEvents(list);
 }
 
-export function saveEvents(year, list) {
-  const yKey = String(Number(year) || 2026);
+export function saveEvents(year, list, festivalId = 'ganesh') {
+  const yKey = videoKey(year, festivalId);
   const map = readAllEventsMap();
   map[yKey] = sortEvents(list);
   writeAllEventsMap(map);
   return map[yKey];
 }
 
-export function upsertEvent(year, payload) {
+export function upsertEvent(year, payload, festivalId = 'ganesh') {
   const y = Number(year) || 2026;
-  const current = getEvents(y);
+  const current = getEvents(y, festivalId);
   const record = {
     id: String(payload.id || `evt-${generateUUID().slice(0, 8)}`),
     year: y,
@@ -216,19 +298,19 @@ export function upsertEvent(year, payload) {
   const idx = current.findIndex((e) => e.id === record.id);
   if (idx >= 0) current[idx] = record;
   else current.push(record);
-  saveEvents(y, current);
+  saveEvents(y, current, festivalId);
   return record;
 }
 
-export function deleteEvent(year, eventId) {
+export function deleteEvent(year, eventId, festivalId = 'ganesh') {
   const y = Number(year) || 2026;
-  const next = getEvents(y).filter((e) => e.id !== eventId);
-  return saveEvents(y, next);
+  const next = getEvents(y, festivalId).filter((e) => e.id !== eventId);
+  return saveEvents(y, next, festivalId);
 }
 
-export function resetSampleEvents(year) {
+export function resetSampleEvents(year, festivalId = 'ganesh') {
   const y = Number(year) || 2026;
-  return saveEvents(y, getDefaultEventsForYear(y));
+  return saveEvents(y, getDefaultEventsForYear(y, festivalId), festivalId);
 }
 
 export function formatEventDateParts(dateStr) {
