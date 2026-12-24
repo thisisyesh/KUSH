@@ -61,7 +61,8 @@ import {
   deleteFestival,
   resolveFestivalTheme,
   applyFestivalTheme,
-  renderSacredHeaderHTML
+  renderSacredHeaderHTML,
+  getTeluguMantra
 } from './festivals.js';
 import { exportLedgerToExcel, parseMemberExcelFiles } from './excel.js';
 import {
@@ -1035,24 +1036,204 @@ function openSponsorDrawer() {
 // ============================================================================
 // DIGITAL RECEIPT WITH PNG BLESSING CARD + EXACT DATE & TIME
 // ============================================================================
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
+function drawDevotionalDiya(ctx, cx, cy, scale = 1) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  // Soft warm glow behind flame
+  const glow = ctx.createRadialGradient(0, -18, 2, 0, -18, 34);
+  glow.addColorStop(0, 'rgba(253, 224, 71, 0.72)');
+  glow.addColorStop(0.5, 'rgba(245, 158, 11, 0.24)');
+  glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, -18, 34, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Flame
+  ctx.fillStyle = '#FDE047';
+  ctx.beginPath();
+  ctx.moveTo(0, -34);
+  ctx.quadraticCurveTo(9, -18, 0, -8);
+  ctx.quadraticCurveTo(-9, -18, 0, -34);
+  ctx.fill();
+  ctx.fillStyle = '#FFFBEB';
+  ctx.beginPath();
+  ctx.moveTo(0, -27);
+  ctx.quadraticCurveTo(4, -17, 0, -11);
+  ctx.quadraticCurveTo(-4, -17, 0, -27);
+  ctx.fill();
+
+  // Brass bowl
+  const bowlGrad = ctx.createLinearGradient(-22, -6, 22, 10);
+  bowlGrad.addColorStop(0, '#F59E0B');
+  bowlGrad.addColorStop(0.5, '#FDE68A');
+  bowlGrad.addColorStop(1, '#B45309');
+  ctx.fillStyle = bowlGrad;
+  ctx.beginPath();
+  ctx.moveTo(-22, -6);
+  ctx.quadraticCurveTo(0, 12, 22, -6);
+  ctx.quadraticCurveTo(0, -2, -22, -6);
+  ctx.fill();
+
+  // Stand
+  ctx.fillStyle = '#D97706';
+  ctx.fillRect(-6, 3, 12, 6);
+  ctx.beginPath();
+  ctx.ellipse(0, 10, 13, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawTempleCorner(ctx, x, y, sx, sy, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sx, sy);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, 34);
+  ctx.lineTo(0, 0);
+  ctx.lineTo(34, 0);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(10, 10, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(16, 4);
+  ctx.quadraticCurveTo(22, 16, 4, 22);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function wrapCanvasText(ctx, text, x, startY, maxWidth, lineHeight) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return startY;
+  const lines = [];
+  let line = words[0];
+  for (let i = 1; i < words.length; i++) {
+    const test = `${line} ${words[i]}`;
+    if (ctx.measureText(test).width <= maxWidth) {
+      line = test;
+    } else {
+      lines.push(line);
+      line = words[i];
+    }
+  }
+  lines.push(line);
+  lines.forEach((ln, idx) => {
+    ctx.fillText(ln, x, startY + idx * lineHeight);
+  });
+  return startY + lines.length * lineHeight;
+}
+
 async function renderReceiptCardBlob(entry, exactDateTime, receiptId) {
+  if (document.fonts?.ready) {
+    try { await document.fonts.ready; } catch { /* ignore */ }
+  }
   const fest = getActiveFestival();
   const theme = resolveFestivalTheme(fest);
+  const teluguMantra = getTeluguMantra(fest);
+  const festUpper = `${String(fest.name || 'Vinayaka Chavithi').toUpperCase()} ${state.year}`;
   const canvas = document.createElement('canvas');
   canvas.width = 840;
-  canvas.height = 1040;
+  canvas.height = 1140;
   const ctx = canvas.getContext('2d');
 
-  ctx.fillStyle = '#FAF6F0';
+  // Warm sacred sandalwood-ivory parchment backdrop
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  bgGrad.addColorStop(0, '#FFFDF7');
+  bgGrad.addColorStop(0.55, '#FAF3E6');
+  bgGrad.addColorStop(1, '#F6ECD8');
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = theme.tickerBg;
-  ctx.fillRect(0, 0, canvas.width, 320);
+  // Subtle translucent lotus mandala watermark in receipt center
+  ctx.save();
+  ctx.translate(420, 560);
+  ctx.strokeStyle = 'rgba(180, 83, 9, 0.065)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 16; i++) {
+    ctx.save();
+    ctx.rotate((Math.PI * 2 * i) / 16);
+    ctx.beginPath();
+    ctx.ellipse(0, -110, 26, 78, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, 195, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 
-  ctx.strokeStyle = '#D97706';
+  // Ornate curved royal temple header dome
+  const hdrGrad = ctx.createRadialGradient(420, 145, 30, 420, 165, 450);
+  hdrGrad.addColorStop(0, theme.heroStart || '#881337');
+  hdrGrad.addColorStop(1, theme.heroEnd || '#3F0909');
+  ctx.fillStyle = hdrGrad;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(canvas.width, 0);
+  ctx.lineTo(canvas.width, 330);
+  ctx.quadraticCurveTo(420, 392, 0, 330);
+  ctx.closePath();
+  ctx.fill();
+
+  // Gold curved arch rim along header bottom
+  ctx.strokeStyle = '#F59E0B';
   ctx.lineWidth = 4;
-  ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+  ctx.beginPath();
+  ctx.moveTo(22, 333);
+  ctx.quadraticCurveTo(420, 394, canvas.width - 22, 333);
+  ctx.stroke();
 
+  // Delicate festive toran beads along top inside border
+  for (let x = 56; x <= canvas.width - 56; x += 38) {
+    ctx.fillStyle = x % 76 === 0 ? '#FBBF24' : '#FDE68A';
+    ctx.beginPath();
+    ctx.arc(x, 38, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Glowing Brass Diyas flanking Bal Ganesh
+  drawDevotionalDiya(ctx, 180, 168, 1.12);
+  drawDevotionalDiya(ctx, 660, 168, 1.12);
+
+  // Outer double gold frame
+  ctx.strokeStyle = '#B45309';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
+  ctx.strokeStyle = 'rgba(217, 119, 6, 0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+
+  // Temple corner flourishes
+  drawTempleCorner(ctx, 36, 36, 1, 1, '#FCD34D');
+  drawTempleCorner(ctx, canvas.width - 36, 36, -1, 1, '#FCD34D');
+  drawTempleCorner(ctx, 36, canvas.height - 36, 1, -1, '#B45309');
+  drawTempleCorner(ctx, canvas.width - 36, canvas.height - 36, -1, -1, '#B45309');
+
+  // Official Bal Ganesh circular seal with radiant double halo
   try {
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -1061,46 +1242,90 @@ async function renderReceiptCardBlob(entry, exactDateTime, receiptId) {
       img.onerror = reject;
       img.src = `${APP_ROOT}assets/ganesha-icon.png?v=22`;
     });
+    const aura = ctx.createRadialGradient(420, 134, 48, 420, 134, 112);
+    aura.addColorStop(0, 'rgba(253, 224, 71, 0.48)');
+    aura.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(420, 134, 112, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.save();
     ctx.beginPath();
-    ctx.arc(420, 128, 76, 0, Math.PI * 2);
+    ctx.arc(420, 134, 80, 0, Math.PI * 2);
     ctx.clip();
-    ctx.drawImage(img, 344, 52, 152, 152);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(340, 54, 160, 160);
+    ctx.drawImage(img, 340, 54, 160, 160);
     ctx.restore();
+
     ctx.strokeStyle = '#FCD34D';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.arc(420, 128, 78, 0, Math.PI * 2);
+    ctx.arc(420, 134, 82, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(252, 211, 77, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(420, 134, 90, 0, Math.PI * 2);
     ctx.stroke();
   } catch {
     // ignore
   }
 
+  // Telugu Mantra & Festival Title right below
   ctx.textAlign = 'center';
-  ctx.fillStyle = theme.tickerText;
-  ctx.font = 'bold 26px Georgia, serif';
-  ctx.fillText(fest.mantra || 'Om Sri Ganeshaya Namaha', 420, 246);
-  ctx.fillStyle = '#FFF7ED';
-  ctx.font = '600 18px -apple-system, sans-serif';
-  ctx.fillText(`KUSH ${String(fest.name || 'Vinayaka Chavithi').toUpperCase()} ${state.year}`, 420, 282);
+  ctx.fillStyle = '#FDE68A';
+  ctx.font = 'bold 31px "Noto Sans Telugu", "Kohinoor Telugu", sans-serif';
+  ctx.fillText(`ॐ • ${teluguMantra} • ॐ`, 420, 268);
 
-  ctx.fillStyle = '#6B655E';
-  ctx.font = '600 18px -apple-system, sans-serif';
-  ctx.fillText('OFFICIAL CHANDA RECEIPT', 420, 385);
+  ctx.fillStyle = '#FFFDF7';
+  ctx.font = 'bold 21px Cinzel, Georgia, serif';
+  ctx.fillText(festUpper, 420, 308);
 
-  ctx.fillStyle = '#161412';
-  ctx.font = 'bold 34px -apple-system, sans-serif';
-  ctx.fillText(String(entry.name_or_item || '').slice(0, 32), 420, 442);
+  // Sacred Official Receipt Pill
+  drawRoundedRectPath(ctx, 276, 396, 288, 36, 18);
+  ctx.fillStyle = '#FEF3C7';
+  ctx.fill();
+  ctx.strokeStyle = '#F59E0B';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#9A3412';
+  ctx.font = 'bold 15px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillText('✦  OFFICIAL CHANDA RECEIPT  ✦', 420, 419);
 
-  ctx.fillStyle = theme.brand;
-  ctx.font = 'bold 72px -apple-system, sans-serif';
-  ctx.fillText(formatINR(entry.amount), 420, 540);
+  // Contributor Name
+  const donorName = String(entry.name_or_item || 'Devotee').trim();
+  const nameSize = donorName.length > 24 ? 28 : 35;
+  ctx.fillStyle = '#1C1917';
+  ctx.font = `bold ${nameSize}px Cinzel, Georgia, serif`;
+  wrapCanvasText(ctx, donorName, 420, 476, 700, 38);
 
+  // Amount in highlighted regal crimson with golden ornament rule below
+  ctx.fillStyle = theme.brand || '#991B1B';
+  ctx.font = 'bold 74px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillText(formatINR(entry.amount), 420, 560);
+
+  ctx.strokeStyle = 'rgba(217, 119, 6, 0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(220, 586);
+  ctx.lineTo(395, 586);
+  ctx.moveTo(445, 586);
+  ctx.lineTo(620, 586);
+  ctx.stroke();
+  ctx.fillStyle = '#D97706';
+  ctx.font = '16px Georgia, serif';
+  ctx.fillText('✦', 420, 591);
+
+  // Framed Receipt Metadata Card
+  drawRoundedRectPath(ctx, 72, 616, 696, 272, 18);
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(72, 595, 696, 285);
-  ctx.strokeStyle = '#E6E1D8';
+  ctx.fill();
+  ctx.strokeStyle = '#E5D5B5';
   ctx.lineWidth = 2;
-  ctx.strokeRect(72, 595, 696, 285);
+  ctx.stroke();
 
   const rows = [
     ['Receipt ID', `#${receiptId}`],
@@ -1109,22 +1334,55 @@ async function renderReceiptCardBlob(entry, exactDateTime, receiptId) {
     ['Collected By', entry.member_name]
   ];
   rows.forEach(([k, v], i) => {
-    const y = 655 + i * 62;
+    const y = 668 + i * 62;
+    if (i > 0) {
+      ctx.strokeStyle = '#F3ECE0';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(104, y - 34);
+      ctx.lineTo(736, y - 34);
+      ctx.stroke();
+    }
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#6B655E';
-    ctx.font = '600 21px -apple-system, sans-serif';
+    ctx.fillStyle = '#78716C';
+    ctx.font = '600 20px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.fillText(k, 108, y);
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#161412';
-    ctx.font = 'bold 21px -apple-system, sans-serif';
-    ctx.fillText(String(v || '').slice(0, 30), 732, y);
+    ctx.fillStyle = '#1C1917';
+    ctx.font = 'bold 21px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText(String(v || '').slice(0, 32), 732, y);
   });
 
+  // Clean word-wrapped Gratitude & Blessing Message below the receipt card
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#6B655E';
-  ctx.font = '500 18px -apple-system, sans-serif';
-  ctx.fillText((fest.blessing || 'May peace and prosperity bless your family!').slice(0, 62), 420, 955);
+  ctx.fillStyle = theme.brand || '#991B1B';
+  ctx.font = 'bold 20px Georgia, serif';
+  const festTitle = fest.name || 'Vinayaka Chavithi';
+  const nextY = wrapCanvasText(
+    ctx,
+    `Thank you for your generous contribution towards the ${festTitle} ${state.year} festival!`,
+    420,
+    938,
+    680,
+    27
+  );
+
+  ctx.fillStyle = '#57534E';
+  ctx.font = '500 18px -apple-system, BlinkMacSystemFont, sans-serif';
+  wrapCanvasText(
+    ctx,
+    fest.blessing || 'May Lord Ganesha bless you and your family with peace, happiness & prosperity!',
+    420,
+    nextY + 12,
+    680,
+    24
+  );
+
+  // Subtle bottom Samithi Seal
+  ctx.fillStyle = '#B45309';
+  ctx.font = 'bold 13px Cinzel, Georgia, serif';
+  ctx.fillText('ॐ  •  KUMMARATHOPU USTAVA SAMITHI HUNGAMA (KUSH)  •  ॐ', 420, 1094);
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
