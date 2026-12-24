@@ -73,6 +73,7 @@
       <main class="content" id="main-content"></main>
     </div>
 
+    <button class="mobile-quick-pill hidden" id="mobile-quick-pill" aria-label="Quick Entry">+ Quick Entry</button>
     <nav class="mobile-nav" id="mobile-nav"></nav>
   </div>
 
@@ -92,9 +93,9 @@
     if ('serviceWorker' in navigator) {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '57') return;
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '58') return;
         reloading = true;
-        sessionStorage.setItem('kush_sw_reloaded', '57');
+        sessionStorage.setItem('kush_sw_reloaded', '58');
         window.location.reload();
       });
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});

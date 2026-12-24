@@ -92,6 +92,7 @@ const TE_DICT = {
   cash: 'నగదు',
   upi: 'యూపీఐ',
   quick_entry: 'త్వరిత నమోదు',
+  quick_entry_pill: '+ త్వరిత నమోదు',
   new_chanda_collection: 'కొత్త చందా వసూలు',
 
   // /chanda & /admin Forms / Modals

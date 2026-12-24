@@ -266,7 +266,9 @@ function populateYearSelector() {
 
 function buildNav() {
   if (isAdminRoute) {
+    const adminQuickPill = document.getElementById('mobile-quick-pill');
     if (!state.adminUnlocked) {
+      adminQuickPill?.classList.add('hidden');
       document.getElementById('desktop-nav').innerHTML = `
         <a class="nav-item" href="${APP_ROOT}chanda/" style="text-decoration:none;">
           ${iconSpan('chanda')}<span>Collector App</span>
@@ -284,6 +286,11 @@ function buildNav() {
         </a>
       `;
       return;
+    }
+
+    if (adminQuickPill) {
+      adminQuickPill.classList.remove('hidden');
+      adminQuickPill.textContent = tr('quick_entry_pill', '+ Quick Entry');
     }
 
     const adminItems = [
@@ -316,14 +323,8 @@ function buildNav() {
       </button>
     `;
 
-    const quickBtnHTML = `
-      <button type="button" class="mobile-nav-quick" id="mobile-quick-pill" aria-label="Quick Entry">
-        ${iconSpan('plus')}<small>${escapeHTML(tr('quick_btn', 'Quick'))}</small>
-      </button>
-    `;
-    const adminMid = 4;
     document.getElementById('mobile-nav').innerHTML = adminItems
-      .map((it, idx) => `${idx === adminMid ? quickBtnHTML : ''}<button class="mobile-nav-item ${state.adminSubTab === it.id ? 'active' : ''}" data-sub="${it.id}">${iconSpan(it.icon)}<small>${it.label}</small></button>`)
+      .map((it) => `<button class="mobile-nav-item ${state.adminSubTab === it.id ? 'active' : ''}" data-sub="${it.id}">${iconSpan(it.icon)}<small>${it.label}</small></button>`)
       .join('');
 
     document.querySelectorAll('#desktop-nav [data-sub], #mobile-nav [data-sub]').forEach((el) => {
@@ -333,7 +334,6 @@ function buildNav() {
         renderCurrentTab();
       });
     });
-    document.getElementById('mobile-quick-pill')?.addEventListener('click', openMobileQuickMenu);
     document.getElementById('nav-admin-logout')?.addEventListener('click', logoutAdmin);
     return;
   }
@@ -4128,6 +4128,9 @@ if (!isAdminRoute) {
 document.getElementById('btn-quick-chanda')?.addEventListener('click', () => openChandaDrawer());
 document.getElementById('btn-quick-expense')?.addEventListener('click', openExpenseDrawer);
 document.getElementById('btn-quick-transfer')?.addEventListener('click', () => openTransferDrawer());
+if (isAdminRoute) {
+  document.getElementById('mobile-quick-pill')?.addEventListener('click', openMobileQuickMenu);
+}
 
 function renderAppLangSlot(installCtl) {
   const slot = document.getElementById('app-lang-slot');
