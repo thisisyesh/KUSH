@@ -665,7 +665,34 @@ tr.highlight-row td { background: #fef3c7 !important; }
 .badge-brand { background: var(--brand-soft); color: var(--brand); }
 
 /* Public Events Calendar & Admin Schedule Cards */
-.public-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.public-shell { min-height: 100vh; display: flex; flex-direction: column; position: relative; }
+.public-shell .content { max-width: 940px; position: relative; z-index: 2; }
+.public-side-decor {
+  position: fixed;
+  top: 58px;
+  bottom: 0;
+  width: clamp(110px, calc((100vw - 940px) / 2 + 16px), 220px);
+  pointer-events: none;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  overflow: hidden;
+}
+.public-side-left { left: 0; justify-content: flex-start; }
+.public-side-right { right: 0; justify-content: flex-end; }
+.public-side-decor img {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  max-height: calc(100vh - 58px);
+  object-fit: contain;
+  object-position: top;
+  opacity: 0.9;
+}
+@media (max-width: 1120px) {
+  .public-side-decor { display: none; }
+  .public-shell .content { max-width: 1140px; }
+}
 .public-brand { display: flex; align-items: center; gap: 10px; }
 .public-cal-layout { display: grid; grid-template-columns: 330px 1fr; gap: 16px; align-items: start; }
 

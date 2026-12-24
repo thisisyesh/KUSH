@@ -64,6 +64,13 @@
       </div>
     </header>
 
+    <div class="public-side-decor public-side-left no-print" aria-hidden="true">
+      <img src="./assets/temple-arch-left.gif" alt="" />
+    </div>
+    <div class="public-side-decor public-side-right no-print" aria-hidden="true">
+      <img src="./assets/temple-arch-right.gif" alt="" />
+    </div>
+
     <main class="content" id="public-calendar-root"></main>
   </div>
 
@@ -71,9 +78,9 @@
     if ('serviceWorker' in navigator) {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '36') return;
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '37') return;
         reloading = true;
-        sessionStorage.setItem('kush_sw_reloaded', '36');
+        sessionStorage.setItem('kush_sw_reloaded', '37');
         window.location.reload();
       });
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});
