@@ -153,6 +153,9 @@ CREATE INDEX IF NOT EXISTS idx_ledger_created_at ON public.ledger_entries (creat
 
 ALTER TABLE public.ledger_entries ENABLE ROW LEVEL SECURITY;
 
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT ON public.ledger_entries TO anon, authenticated;
+
 DROP POLICY IF EXISTS "Allow team read" ON public.ledger_entries;
 CREATE POLICY "Allow team read"
   ON public.ledger_entries FOR SELECT TO anon, authenticated USING (true);
@@ -168,6 +171,8 @@ CREATE TABLE IF NOT EXISTS public.festival_events (
 );
 
 ALTER TABLE public.festival_events ENABLE ROW LEVEL SECURITY;
+
+GRANT SELECT, INSERT, UPDATE ON public.festival_events TO anon, authenticated;
 
 DROP POLICY IF EXISTS "Allow public read events" ON public.festival_events;
 CREATE POLICY "Allow public read events"

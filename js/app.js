@@ -3791,11 +3791,16 @@ function renderAdminCloud(subRoot) {
     }
     try {
       const client = window.supabase.createClient(url, key, { auth: { persistSession: false } });
-      const { count, error } = await client.from('ledger_entries').select('id', { count: 'exact', head: true });
-      if (error) throw error;
-      showToast(`Connected! Remote table has ${count ?? 0} total entries.`);
+      const [r1, r2] = await Promise.all([
+        client.from('ledger_entries').select('id', { count: 'exact' }).limit(1),
+        client.from('festival_events').select('year').limit(1)
+      ]);
+      if (r1.error) throw r1.error;
+      if (r2.error) throw r2.error;
+      showToast(`Connected! Ledger (${r1.count ?? 0} entries) & Events synced.`);
     } catch (err) {
-      showToast(`Connection failed: ${err.message}`);
+      const detail = err?.message || err?.hint || err?.code || 'Check Supabase SQL GRANT & RLS policies';
+      showToast(`Connection failed: ${detail}`);
     }
   });
 

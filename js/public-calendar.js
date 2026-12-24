@@ -87,7 +87,8 @@ function render() {
     : [{
         id: 'default-kush-banner',
         dataUrl: `${APP_ROOT}assets/ganesha-banner.png`,
-        caption: `KUSH ${fest.name} ${state.year}`
+        caption: '',
+        isDefault: true
       }];
   if (state.activeSlideIndex >= displaySlides.length) state.activeSlideIndex = 0;
   if (state.activeSlideIndex < 0) state.activeSlideIndex = 0;
@@ -99,13 +100,19 @@ function render() {
 
   const root = document.getElementById('public-calendar-root');
   root.innerHTML = `
+    <div class="sacred-mantra-lintel" aria-label="Auspicious Invocation">
+      <span class="sacred-rule"></span>
+      <span class="sacred-mantra-text">ॐ • ${escapeHTML(fest.mantra)} • ॐ</span>
+      <span class="sacred-rule"></span>
+    </div>
+
     <section class="hero-slideshow-card" id="hero-slideshow" aria-label="Festival Photo Slideshow">
       <div class="hero-slideshow-viewport">
         <div class="hero-slide-pill">${escapeHTML(`KUSH ${fest.name} ${state.year}`)}</div>
         ${displaySlides.length > 1 ? `<div class="hero-slide-count" id="hero-slide-count">${state.activeSlideIndex + 1} / ${displaySlides.length}</div>` : ''}
 
         ${displaySlides.map((s, idx) => `
-          <div class="hero-slide ${idx === state.activeSlideIndex ? 'active' : ''}" data-slide-idx="${idx}">
+          <div class="hero-slide ${idx === state.activeSlideIndex ? 'active' : ''} ${s.isDefault ? 'is-default' : ''}" data-slide-idx="${idx}">
             <img src="${escapeHTML(s.dataUrl)}" alt="${escapeHTML(s.caption || `KUSH ${fest.name} Photo ${idx + 1}`)}" />
             ${s.caption ? `
               <div class="hero-slide-scrim">
@@ -228,6 +235,12 @@ function render() {
         </div>
       </div>
     </div>
+
+    <footer class="sacred-footer">
+      <div class="sacred-footer-divider"><span>✦</span></div>
+      <p class="sacred-footer-blessing">${escapeHTML(fest.blessing || 'May Lord Ganesha bless you and your family with peace & prosperity!')}</p>
+      <div class="sacred-footer-sub">Kummarathopu Usthava Samithi Hungama • ${escapeHTML(fest.venue || 'KUSH Pandal')}</div>
+    </footer>
   `;
 
   const goToSlide = (nextIdx) => {

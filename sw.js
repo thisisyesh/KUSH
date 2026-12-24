@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kush-v39';
+const CACHE_NAME = 'kush-v43';
 const ASSETS = [
   './',
   './index.html',
@@ -11,8 +11,6 @@ const ASSETS = [
   './assets/ganesha-icon.png',
   './assets/ganesha-banner.png',
   './assets/upi-qr.png',
-  './assets/temple-arch-left.gif',
-  './assets/temple-arch-right.gif',
   './js/config.js',
   './js/constants.js',
   './js/festivals.js',

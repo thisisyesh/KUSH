@@ -11,6 +11,9 @@
   <link rel="manifest" href="../manifest.json" />
   <link rel="icon" type="image/png" href="../assets/ganesha-icon.png?v=22" />
   <link rel="apple-touch-icon" href="../assets/ganesha-icon.png?v=22" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../styles.css" />
   <script src="../vendor/supabase.min.js"></script>
   <script>window.__KUSH_ROUTE__ = 'chanda';</script>
@@ -109,9 +112,9 @@
     if ('serviceWorker' in navigator) {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '39') return;
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '43') return;
         reloading = true;
-        sessionStorage.setItem('kush_sw_reloaded', '39');
+        sessionStorage.setItem('kush_sw_reloaded', '43');
         window.location.reload();
       });
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});

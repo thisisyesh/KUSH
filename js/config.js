@@ -1,4 +1,3 @@
-// Optional: Fill these in with your Supabase Project URL and Anon Public Key before deploying to GitHub Pages
-// so every user on /, /chanda, and /admin syncs automatically without manual setup.
-export const DEFAULT_SUPABASE_URL = '';
-export const DEFAULT_SUPABASE_ANON_KEY = '';
+// Pre-configured Supabase Project URL & Publishable/Anon Key so /, /chanda, and /admin sync automatically.
+export const DEFAULT_SUPABASE_URL = 'https://ylieodfxtwkbmvawkdux.supabase.co';
+export const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_Iy4Gwk7vb9xOMEDYGApUOA_EOmDr5U7';
