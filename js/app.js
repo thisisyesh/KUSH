@@ -101,7 +101,7 @@ const state = {
   adminSubTab: 'dashboard',
   adminUnlocked: sessionStorage.getItem('kush_admin_unlocked') === '1',
   festivalId: initialFestival.id,
-  year: Number(localStorage.getItem('kush_active_year')) || initialFestival.year || 2026,
+  year: Number(localStorage.getItem('kush_active_year')) || new Date().getFullYear(),
   memberName: localStorage.getItem('kush_member_name') || '',
   entries: [],
   pendingCount: 0,
@@ -116,7 +116,7 @@ const state = {
   chandaSort: { key: 'date', dir: 'desc' },
   chandaCalCategory: 'all',
   chandaCalDate: '',
-  chandaCalMonth: 8,
+  chandaCalMonth: new Date().getMonth(),
   // Expenses state
   expenseView: 'list', // list | by_member | by_category | budget
   expenseSearch: '',
@@ -1776,10 +1776,6 @@ function renderChandaTab(root) {
 function renderEventsManager(root, { includePageHeader = false, showPublicLink = false } = {}) {
   const fest = getActiveFestival();
   const allEvents = getEvents(state.year, fest.id);
-  if (allEvents.length > 0 && !state.chandaCalMonthSet && /^\d{4}-\d{2}-\d{2}$/.test(allEvents[0].date)) {
-    state.chandaCalMonth = Number(allEvents[0].date.split('-')[1]) - 1;
-    state.chandaCalMonthSet = true;
-  }
   const filtered = allEvents.filter((e) => {
     if (state.chandaCalCategory !== 'all' && e.category !== state.chandaCalCategory) return false;
     if (state.chandaCalDate && e.date !== state.chandaCalDate) return false;
@@ -1911,6 +1907,14 @@ function renderEventsManager(root, { includePageHeader = false, showPublicLink =
 
   document.getElementById('cal-prev-month')?.addEventListener('click', () => {
     state.chandaCalMonth = (state.chandaCalMonth + 11) % 12;
+    rerender();
+  });
+  document.getElementById('cal-jump-today')?.addEventListener('click', () => {
+    const now = new Date();
+    state.year = now.getFullYear();
+    state.chandaCalMonth = now.getMonth();
+    state.chandaCalDate = '';
+    populateYearSelector();
     rerender();
   });
   document.getElementById('cal-next-month')?.addEventListener('click', () => {

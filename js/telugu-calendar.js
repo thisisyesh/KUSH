@@ -213,6 +213,91 @@ export function getTeluguDayInfo(isoDate) {
   };
 }
 
+export const TELUGU_WEEKDAYS = [
+  {
+    vaaram: 'Bhanuvaram',
+    rahukalam: '04:30 PM – 06:00 PM',
+    yamagandam: '12:00 PM – 01:30 PM',
+    gulikakalam: '03:00 PM – 04:30 PM',
+    abhijit: '11:48 AM – 12:36 PM',
+    durmuhurtam: '04:24 PM – 05:12 PM',
+    brahmaMuhurtham: '04:24 AM – 05:12 AM'
+  },
+  {
+    vaaram: 'Somavaram',
+    rahukalam: '07:30 AM – 09:00 AM',
+    yamagandam: '10:30 AM – 12:00 PM',
+    gulikakalam: '01:30 PM – 03:00 PM',
+    abhijit: '11:48 AM – 12:36 PM',
+    durmuhurtam: '12:24 PM – 01:12 PM, 02:48 PM – 03:36 PM',
+    brahmaMuhurtham: '04:24 AM – 05:12 AM'
+  },
+  {
+    vaaram: 'Mangalavaram',
+    rahukalam: '03:00 PM – 04:30 PM',
+    yamagandam: '09:00 AM – 10:30 AM',
+    gulikakalam: '12:00 PM – 01:30 PM',
+    abhijit: '11:48 AM – 12:36 PM',
+    durmuhurtam: '08:24 AM – 09:12 AM, 10:48 PM – 11:36 PM',
+    brahmaMuhurtham: '04:24 AM – 05:12 AM'
+  },
+  {
+    vaaram: 'Budhavaram',
+    rahukalam: '12:00 PM – 01:30 PM',
+    yamagandam: '07:30 AM – 09:00 AM',
+    gulikakalam: '10:30 AM – 12:00 PM',
+    abhijit: 'Not Observed',
+    durmuhurtam: '11:36 AM – 12:24 PM',
+    brahmaMuhurtham: '04:24 AM – 05:12 AM'
+  },
+  {
+    vaaram: 'Guruvaram',
+    rahukalam: '01:30 PM – 03:00 PM',
+    yamagandam: '06:00 AM – 07:30 AM',
+    gulikakalam: '09:00 AM – 10:30 AM',
+    abhijit: '11:48 AM – 12:36 PM',
+    durmuhurtam: '10:00 AM – 10:48 AM, 02:48 PM – 03:36 PM',
+    brahmaMuhurtham: '04:24 AM – 05:12 AM'
+  },
+  {
+    vaaram: 'Shukravaram',
+    rahukalam: '10:30 AM – 12:00 PM',
+    yamagandam: '03:00 PM – 04:30 PM',
+    gulikakalam: '07:30 AM – 09:00 AM',
+    abhijit: '11:48 AM – 12:36 PM',
+    durmuhurtam: '08:24 AM – 09:12 AM, 12:24 PM – 01:12 PM',
+    brahmaMuhurtham: '04:24 AM – 05:12 AM'
+  },
+  {
+    vaaram: 'Shanivaram',
+    rahukalam: '09:00 AM – 10:30 AM',
+    yamagandam: '01:30 PM – 03:00 PM',
+    gulikakalam: '06:00 AM – 07:30 AM',
+    abhijit: '11:48 AM – 12:36 PM',
+    durmuhurtam: '06:00 AM – 07:36 AM',
+    brahmaMuhurtham: '04:24 AM – 05:12 AM'
+  }
+];
+
+export function getTeluguDailyTimings(isoDate) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate || '')) return null;
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const dow = dt.getDay();
+  const base = TELUGU_WEEKDAYS[dow] || TELUGU_WEEKDAYS[0];
+  const monthMeta = getTeluguMonthMeta(y, m - 1);
+  const info = getTeluguDayInfo(isoDate);
+  return {
+    isoDate,
+    dow,
+    weekdayLabel: dt.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }),
+    ...base,
+    masam: monthMeta.masam,
+    samvatsaram: monthMeta.samvatsaram,
+    info
+  };
+}
+
 export function getTeluguMonthEntries(year, monthIndex) {
   const prefix = `${Number(year)}-${String(Number(monthIndex) + 1).padStart(2, '0')}-`;
   const byDate = new Map();

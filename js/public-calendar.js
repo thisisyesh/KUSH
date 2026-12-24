@@ -36,12 +36,13 @@ if ('serviceWorker' in navigator) {
 }
 
 const initialFest = getActiveFestival();
+const todayNow = new Date();
 const state = {
   festivalId: initialFest.id,
-  year: Number(localStorage.getItem('kush_active_year')) || initialFest.year || 2026,
+  year: Number(localStorage.getItem('kush_active_year')) || todayNow.getFullYear(),
   category: 'all',
   selectedDate: '',
-  monthIndex: 8,
+  monthIndex: todayNow.getMonth(),
   activeSlideIndex: 0
 };
 let slideAutoTimer = null;
@@ -60,11 +61,9 @@ function iconSpan(name) {
 }
 
 function syncDefaultMonth() {
-  const all = getEvents(state.year, state.festivalId);
-  if (all.length > 0 && /^\d{4}-\d{2}-\d{2}$/.test(all[0].date)) {
-    state.monthIndex = Number(all[0].date.split('-')[1]) - 1;
-  } else {
-    state.monthIndex = 8;
+  // Keep calendar defaulting to Today's month unless user explicitly navigated away
+  if (state.monthIndex < 0 || state.monthIndex > 11) {
+    state.monthIndex = new Date().getMonth();
   }
 }
 
@@ -323,6 +322,14 @@ function render() {
 
   document.getElementById('cal-prev-month')?.addEventListener('click', () => {
     state.monthIndex = (state.monthIndex + 11) % 12;
+    render();
+  });
+  document.getElementById('cal-jump-today')?.addEventListener('click', () => {
+    const now = new Date();
+    state.year = now.getFullYear();
+    state.monthIndex = now.getMonth();
+    state.selectedDate = '';
+    populateYears();
     render();
   });
   document.getElementById('cal-next-month')?.addEventListener('click', () => {

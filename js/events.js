@@ -1,6 +1,6 @@
 // KUSH — Shared Events Calendar Storage & Helpers
-import { escapeHTML, generateUUID } from './constants.js';
-import { getTeluguMonthMeta, getTeluguDayInfo, getTeluguMonthEntries } from './telugu-calendar.js';
+import { escapeHTML, generateUUID, todayISO } from './constants.js';
+import { getTeluguMonthMeta, getTeluguDayInfo, getTeluguMonthEntries, getTeluguDailyTimings } from './telugu-calendar.js';
 
 const EVENTS_STORAGE_KEY = 'kush_events_v1';
 const VIDEO_STORAGE_KEY = 'kush_public_video_v1';
@@ -468,9 +468,12 @@ export function buildMonthGridHTML(year, monthIndex, events, selectedDate = '') 
   const startDow = first.getDay();
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
   const monthLabel = first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  const todayStr = todayISO();
   const tMeta = getTeluguMonthMeta(year, monthIndex);
   const tEntries = getTeluguMonthEntries(year, monthIndex);
-  const selectedTelugu = selectedDate ? getTeluguDayInfo(selectedDate) : null;
+  const focusDate = /^\d{4}-\d{2}-\d{2}$/.test(selectedDate || '') ? selectedDate : todayStr;
+  const dailyTimings = getTeluguDailyTimings(focusDate);
+  const isShowingTodayMonth = Number(todayStr.slice(0, 4)) === Number(year) && (Number(todayStr.slice(5, 7)) - 1) === Number(monthIndex);
 
   const countByDate = {};
   events.forEach((e) => {
@@ -486,6 +489,7 @@ export function buildMonthGridHTML(year, monthIndex, events, selectedDate = '') 
     const iso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     const count = countByDate[iso] || 0;
     const tInfo = getTeluguDayInfo(iso);
+    const isToday = iso === todayStr;
     const isSel = selectedDate === iso;
     const cls = [
       'cal-cell',
@@ -495,10 +499,12 @@ export function buildMonthGridHTML(year, monthIndex, events, selectedDate = '') 
       tInfo.pournami ? 'is-pournami' : '',
       tInfo.amavasya ? 'is-amavasya' : '',
       tInfo.ekadashi ? 'is-ekadashi' : '',
+      isToday ? 'is-today' : '',
       isSel ? 'selected' : ''
     ].filter(Boolean).join(' ');
 
     const tip = [
+      isToday ? 'Today' : '',
       count > 0 ? `${count} Pandal ${count === 1 ? 'Event' : 'Events'}` : '',
       ...tInfo.labels
     ].filter(Boolean).join(' • ');
@@ -525,7 +531,10 @@ export function buildMonthGridHTML(year, monthIndex, events, selectedDate = '') 
           <strong class="cal-month-title">${escapeHTML(monthLabel)}</strong>
           ${tMeta.supported ? `<div class="cal-telugu-sub">${escapeHTML(tMeta.masam)}</div>` : ''}
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="cal-next-month" aria-label="Next month">›</button>
+        <div style="display:flex;align-items:center;gap:2px;">
+          ${!isShowingTodayMonth ? `<button type="button" class="btn btn-ghost btn-sm" id="cal-jump-today" title="Jump to Today">Today</button>` : ''}
+          <button type="button" class="btn btn-ghost btn-sm" id="cal-next-month" aria-label="Next month">›</button>
+        </div>
       </div>
       ${tMeta.supported ? `<div class="cal-samvatsaram-pill">${escapeHTML(tMeta.samvatsaram)}</div>` : ''}
       <div class="cal-grid">
@@ -539,12 +548,49 @@ export function buildMonthGridHTML(year, monthIndex, events, selectedDate = '') 
         <span><i class="cal-dot cal-dot-amavasya"></i> Amavasya</span>
         <span><i class="cal-dot cal-dot-ekadashi"></i> Ekadashi</span>
       </div>
-      ${selectedTelugu && selectedTelugu.hasAny ? `
-        <div class="cal-selected-panchang">
-          <strong>${escapeHTML(formatEventDateParts(selectedDate).full)}:</strong>
-          <span>${escapeHTML(selectedTelugu.labels.join(' • '))}</span>
+
+      ${dailyTimings ? `
+        <div class="cal-daily-panchang" id="cal-daily-panchang">
+          <div class="cal-panchang-top">
+            <div>
+              <div class="cal-panchang-badge">${focusDate === todayStr ? "Today's Panchangam" : 'Selected Day Panchangam'}</div>
+              <div class="cal-panchang-date">${escapeHTML(dailyTimings.weekdayLabel)} • ${escapeHTML(dailyTimings.vaaram)}</div>
+              ${dailyTimings.masam ? `<div class="kpi-sub">${escapeHTML(dailyTimings.masam)}</div>` : ''}
+            </div>
+          </div>
+          ${dailyTimings.info.hasAny ? `
+            <div class="cal-panchang-tithi">${escapeHTML(dailyTimings.info.labels.join(' • '))}</div>
+          ` : ''}
+          <div class="panchang-timing-grid">
+            <div class="panchang-timing-box is-avoid">
+              <span>Rahukalam</span>
+              <strong>${escapeHTML(dailyTimings.rahukalam)}</strong>
+            </div>
+            <div class="panchang-timing-box is-avoid">
+              <span>Yamagandam</span>
+              <strong>${escapeHTML(dailyTimings.yamagandam)}</strong>
+            </div>
+            <div class="panchang-timing-box">
+              <span>Gulika Kalam</span>
+              <strong>${escapeHTML(dailyTimings.gulikakalam)}</strong>
+            </div>
+            <div class="panchang-timing-box is-avoid">
+              <span>Durmuhurtam</span>
+              <strong>${escapeHTML(dailyTimings.durmuhurtam)}</strong>
+            </div>
+            <div class="panchang-timing-box is-good">
+              <span>Abhijit Muhurtham</span>
+              <strong>${escapeHTML(dailyTimings.abhijit)}</strong>
+            </div>
+            <div class="panchang-timing-box is-good">
+              <span>Brahma Muhurtham</span>
+              <strong>${escapeHTML(dailyTimings.brahmaMuhurtham)}</strong>
+            </div>
+          </div>
+          <div class="cal-panchang-note">Standard 6:00 AM sunrise (IST)</div>
         </div>
       ` : ''}
+
       ${tEntries.length > 0 ? `
         <div class="cal-panchang-list">
           <div class="cal-panchang-head">Telugu Panchangam • ${escapeHTML(first.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }))}</div>
