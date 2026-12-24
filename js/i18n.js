@@ -306,6 +306,9 @@ export function bindLangToggle(container, onChanged) {
       const next = btn.dataset.setLang;
       if (next === getLang()) return;
       setLang(next);
+      container.querySelectorAll('[data-set-lang]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.setLang === next);
+      });
       if (typeof onChanged === 'function') onChanged(next);
     });
   });

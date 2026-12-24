@@ -1539,8 +1539,13 @@ tr.highlight-row td { background: #fef3c7 !important; }
 }
 
 @media (max-width: 540px) {
-  .social-header-links { gap: 6px; }
-  .social-header-btn { padding: 7px; }
+  .topbar { padding: 8px 12px; gap: 8px; flex-wrap: wrap; }
+  .topbar-right { flex: 1 1 auto; justify-content: flex-end; flex-wrap: wrap; gap: 5px; max-width: 100%; }
+  .lang-btn { padding: 3px 6px; font-size: 0.7rem; }
+  .year-select { padding: 5px 8px; font-size: 0.76rem; max-width: 100%; }
+  .mobile-sub { max-width: 72px; }
+  .social-header-links { gap: 5px; }
+  .social-header-btn { padding: 6px; }
   .social-header-btn .social-label { display: none; }
 }
 
