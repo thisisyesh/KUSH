@@ -80,7 +80,6 @@ import {
   deletePublicVideo,
   clearPublicVideo,
   parseYouTubeVideoId,
-  bindVideoPlayButtons,
   getHeroSlides,
   saveHeroSlides,
   compressImageFileToDataUrl,
@@ -1976,47 +1975,51 @@ function renderChandaVideos(root) {
         </div>
       ` : `
         <div class="yt-saved-grid">
-          ${videos.map((v, idx) => `
-            <article class="yt-saved-card" data-vid-id="${escapeHTML(v.id)}">
-              <div class="video-embed-wrap">
-                <button
-                  type="button"
-                  class="video-thumb-btn"
-                  data-play-vid="${escapeHTML(v.videoId)}"
-                  data-play-title="${escapeHTML(v.title || `KUSH Video ${idx + 1}`)}"
-                  aria-label="Preview ${escapeHTML(v.title || `Video ${idx + 1}`)}"
+          ${videos.map((v, idx) => {
+            const watchUrl = v.url || `https://www.youtube.com/watch?v=${v.videoId}`;
+            return `
+              <article class="yt-saved-card" data-vid-id="${escapeHTML(v.id)}">
+                <a
+                  href="${escapeHTML(watchUrl)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="video-embed-wrap"
+                  style="display:block;"
+                  aria-label="Open ${escapeHTML(v.title || `Video ${idx + 1}`)} on YouTube"
                 >
-                  <img
-                    src="https://i.ytimg.com/vi/${escapeHTML(v.videoId)}/hqdefault.jpg"
-                    alt="${escapeHTML(v.title || `KUSH Video ${idx + 1}`)}"
-                    class="video-thumb-img"
-                    loading="lazy"
-                  />
-                  <div class="video-thumb-scrim">
-                    <span class="video-play-pill">
-                      <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>
-                    </span>
+                  <div class="video-thumb-btn">
+                    <img
+                      src="https://i.ytimg.com/vi/${escapeHTML(v.videoId)}/hqdefault.jpg"
+                      alt="${escapeHTML(v.title || `KUSH Video ${idx + 1}`)}"
+                      class="video-thumb-img"
+                      loading="lazy"
+                    />
+                    <div class="video-thumb-scrim">
+                      <span class="video-play-pill">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>
+                      </span>
+                    </div>
                   </div>
-                </button>
-              </div>
-              <div class="yt-saved-body">
-                <div style="display:flex;gap:6px;align-items:center;">
-                  <input
-                    type="text"
-                    class="form-control yt-edit-title-input"
-                    data-id="${escapeHTML(v.id)}"
-                    value="${escapeHTML(v.title || '')}"
-                    placeholder="Video ${idx + 1} caption (optional)"
-                  />
-                  <button type="button" class="btn btn-secondary btn-sm btn-save-vid-title" data-id="${escapeHTML(v.id)}">Save</button>
+                </a>
+                <div class="yt-saved-body">
+                  <div style="display:flex;gap:6px;align-items:center;">
+                    <input
+                      type="text"
+                      class="form-control yt-edit-title-input"
+                      data-id="${escapeHTML(v.id)}"
+                      value="${escapeHTML(v.title || '')}"
+                      placeholder="Video ${idx + 1} caption (optional)"
+                    />
+                    <button type="button" class="btn btn-secondary btn-sm btn-save-vid-title" data-id="${escapeHTML(v.id)}">Save</button>
+                  </div>
+                  <div class="yt-saved-meta">
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px;" title="${escapeHTML(v.url)}">${escapeHTML(v.url)}</span>
+                    <button type="button" class="btn btn-ghost btn-sm btn-del-vid" data-id="${escapeHTML(v.id)}">${iconSpan('trash')} Remove</button>
+                  </div>
                 </div>
-                <div class="yt-saved-meta">
-                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px;" title="${escapeHTML(v.url)}">${escapeHTML(v.url)}</span>
-                  <button type="button" class="btn btn-ghost btn-sm btn-del-vid" data-id="${escapeHTML(v.id)}">${iconSpan('trash')} Remove</button>
-                </div>
-              </div>
-            </article>
-          `).join('')}
+              </article>
+            `;
+          }).join('')}
         </div>
       `}
     </div>
@@ -2072,8 +2075,6 @@ function renderChandaVideos(root) {
       renderChandaVideos(root);
     });
   });
-
-  bindVideoPlayButtons(root);
 }
 
 /**

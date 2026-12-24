@@ -503,29 +503,6 @@ export function buildMonthGridHTML(year, monthIndex, events, selectedDate = '') 
   `;
 }
 
-/**
- * Swap a clickable video thumbnail facade into an active YouTube iframe on tap.
- */
-export function bindVideoPlayButtons(container) {
-  if (!container) return;
-  container.querySelectorAll('.video-thumb-btn[data-play-vid]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const vid = btn.dataset.playVid;
-      const title = btn.dataset.playTitle || 'KUSH YouTube Video';
-      const wrap = btn.closest('.video-embed-wrap');
-      if (!vid || !wrap) return;
-      wrap.innerHTML = `
-        <iframe
-          src="https://www.youtube.com/embed/${escapeHTML(vid)}?autoplay=1&rel=0"
-          title="${escapeHTML(title)}"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowfullscreen
-        ></iframe>
-      `;
-    });
-  });
-}
-
 function readSlidesMap() {
   try {
     const raw = JSON.parse(localStorage.getItem(SLIDES_STORAGE_KEY) || '{}');
