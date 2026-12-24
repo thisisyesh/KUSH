@@ -1304,18 +1304,19 @@ tr.highlight-row td { background: #fef3c7 !important; }
 .mobile-quick-pill {
   display: none;
   position: fixed;
-  bottom: calc(68px + env(safe-area-inset-bottom));
+  bottom: calc(66px + env(safe-area-inset-bottom));
   left: 50%;
+  right: auto;
   transform: translateX(-50%);
-  white-space: nowrap;
-  z-index: 45;
+  z-index: 52;
   background: var(--brand);
   color: #fff;
-  border: none;
+  border: 2px solid rgba(255, 255, 255, 0.92);
   border-radius: 999px;
-  padding: 11px 16px;
+  padding: 10px 20px;
   font-size: 0.85rem;
   font-weight: 700;
+  white-space: nowrap;
   box-shadow: 0 8px 22px rgba(153, 27, 27, 0.35);
   align-items: center;
   gap: 6px;
