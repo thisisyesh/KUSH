@@ -72,7 +72,7 @@ const TE_DICT = {
   chanda_slides_nav: 'స్లైడ్‌లు',
   chanda_slides_full: 'హోమ్ స్లైడ్‌షో',
   quick_btn: 'క్విక్',
-  todays_chanda_title: 'నేటి చందా',
+  todays_chanda_title: 'నేటి వసూళ్లు',
   active_collector: 'వసూలుదారు',
   collector_role: 'వసూలుదారు',
   youtube_video_btn: 'యూట్యూబ్ వీడియో',
@@ -215,6 +215,20 @@ const TE_SAMVATSARAM = {
 export function translateSamvatsaram(s) {
   if (getLang() !== 'te') return s;
   return TE_SAMVATSARAM[s] || s;
+}
+
+const TE_FESTIVALS = {
+  'Vinayaka Chavithi': 'వినాయక చవితి',
+  'Gangamma Jathara': 'గంగమ్మ జాతర',
+  'Devi Navaratri': 'దేవి నవరాత్రులు',
+  'Sri Rama Navami': 'శ్రీ రామ నవమి',
+  'Gramotsavam / Sankranti': 'గ్రామోత్సవం / సంక్రాంతి'
+};
+
+export function translateFestivalName(name) {
+  if (getLang() !== 'te' || !name) return name;
+  const trimmed = String(name).trim();
+  return TE_FESTIVALS[trimmed] || translateTeluguText(trimmed);
 }
 
 const TE_TERMS = [

@@ -3,7 +3,7 @@ import { escapeHTML, getFestivalYears } from './constants.js';
 import { ICONS } from './icons.js';
 import { createInstallController } from './install.js';
 import { getTeluguDayInfo } from './telugu-calendar.js';
-import { tr, translateCategory, translateTeluguText, renderLangToggleHTML, bindLangToggle } from './i18n.js';
+import { tr, translateCategory, translateFestivalName, translateTeluguText, renderLangToggleHTML, bindLangToggle } from './i18n.js';
 import {
   getActiveFestival,
   saveFestivals,
@@ -91,12 +91,13 @@ function renderLangSlot() {
 function render() {
   renderLangSlot();
   const fest = getActiveFestival();
+  const festLabel = translateFestivalName(fest.name);
   state.festivalId = fest.id;
   applyFestivalTheme(fest);
-  document.title = `KUSH — ${fest.name} ${tr('events_calendar', 'Events Calendar')}`;
+  document.title = `KUSH — ${festLabel} ${tr('events_calendar', 'Events Calendar')}`;
 
   const subEl = document.querySelector('.public-brand .brand-sub');
-  if (subEl) subEl.textContent = fest.name;
+  if (subEl) subEl.textContent = festLabel;
 
   const allEvents = getEvents(state.year, fest.id);
   const filtered = allEvents.filter((e) => {
@@ -131,12 +132,12 @@ function render() {
 
     <section class="hero-slideshow-card" id="hero-slideshow" aria-label="Festival Photo Slideshow">
       <div class="hero-slideshow-viewport">
-        <div class="hero-slide-pill">${escapeHTML(`KUSH ${fest.name} ${state.year}`)}</div>
+        <div class="hero-slide-pill">${escapeHTML(`KUSH ${festLabel} ${state.year}`)}</div>
         ${displaySlides.length > 1 ? `<div class="hero-slide-count" id="hero-slide-count">${state.activeSlideIndex + 1} / ${displaySlides.length}</div>` : ''}
 
         ${displaySlides.map((s, idx) => `
           <div class="hero-slide ${idx === state.activeSlideIndex ? 'active' : ''} ${s.isDefault ? 'is-default' : ''}" data-slide-idx="${idx}">
-            <img src="${escapeHTML(s.dataUrl)}" alt="${escapeHTML(s.caption || `KUSH ${fest.name} Photo ${idx + 1}`)}" ${idx === state.activeSlideIndex ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />
+            <img src="${escapeHTML(s.dataUrl)}" alt="${escapeHTML(s.caption || `KUSH ${festLabel} Photo ${idx + 1}`)}" ${idx === state.activeSlideIndex ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />
             ${s.caption ? `
               <div class="hero-slide-scrim">
                 <div class="hero-slide-caption">${escapeHTML(s.caption)}</div>
@@ -161,7 +162,7 @@ function render() {
       <div class="card video-feature-card">
         <div class="video-sec-head">
           <div>
-            <h3 class="section-title">${iconSpan('video')} ${escapeHTML(fest.name)} ${escapeHTML(tr('festival_videos', 'Videos'))}</h3>
+            <h3 class="section-title">${iconSpan('video')} ${escapeHTML(festLabel)} ${escapeHTML(tr('festival_videos', 'Videos'))}</h3>
             <p class="kpi-sub">${escapeHTML(tr('tap_watch_yt', 'Shared by KUSH Team • Tap any video to watch on YouTube'))}</p>
           </div>
           <span class="badge badge-brand">${videos.length === 1 ? 'YouTube' : `${videos.length} ${escapeHTML(tr('videos_word', 'Videos'))}`}</span>

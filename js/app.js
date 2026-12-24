@@ -29,7 +29,7 @@ import {
 } from './constants.js';
 import { ICONS } from './icons.js';
 import { createInstallController } from './install.js';
-import { tr, translateCategory, renderLangToggleHTML, bindLangToggle } from './i18n.js';
+import { tr, translateCategory, translateFestivalName, renderLangToggleHTML, bindLangToggle } from './i18n.js';
 import {
   appendEntry,
   getAllEntries,
@@ -417,10 +417,11 @@ window.addEventListener('offline', () => {
 
 async function loadData() {
   const fest = getActiveFestival();
+  const festLabel = translateFestivalName(fest.name);
   state.festivalId = fest.id;
   applyFestivalTheme(fest);
   const brandSub = document.querySelector('.sidebar .brand-sub');
-  if (brandSub) brandSub.textContent = isAdminRoute ? `Admin • ${fest.name}` : fest.name;
+  if (brandSub) brandSub.textContent = isAdminRoute ? `Admin • ${festLabel}` : festLabel;
   state.entries = await getEntriesByYear(state.year, fest.id);
   await updateSyncStatusUI();
   renderCurrentTab();
@@ -1349,9 +1350,13 @@ function renderDailyTimelineSVG(entries) {
 // TAB RENDERERS
 // ============================================================================
 function renderAppSacredBanner() {
+  const fest = getActiveFestival();
+  const festLabel = translateFestivalName(fest.name);
+  const brandSub = document.querySelector('.sidebar .brand-sub');
+  if (brandSub) brandSub.textContent = isAdminRoute ? `Admin • ${festLabel}` : festLabel;
   const slot = document.getElementById('app-sacred-slot');
   if (!slot) return;
-  slot.innerHTML = renderSacredHeaderHTML(getActiveFestival());
+  slot.innerHTML = renderSacredHeaderHTML(fest);
 }
 
 function renderCurrentTab() {
@@ -1386,7 +1391,7 @@ function renderDashboard(root, embedded = false) {
       ${embedded ? '' : `
       <div class="page-head">
         <div>
-          <h1 class="page-title">KUSH ${escapeHTML(fest.name)} ${state.year}</h1>
+          <h1 class="page-title">KUSH ${escapeHTML(translateFestivalName(fest.name))} ${state.year}</h1>
           <p class="page-subtitle">Offline-first festival ledger ready for ${state.memberName || 'your team'}</p>
         </div>
       </div>`}
@@ -1395,7 +1400,7 @@ function renderDashboard(root, embedded = false) {
         <div class="treasury-main">
           <div>
             <div class="treasury-eyebrow">${escapeHTML(fest.mantra)}</div>
-            <div class="hero-balance" style="font-size:1.85rem;">Ready for ${escapeHTML(fest.name)} ${state.year}</div>
+            <div class="hero-balance" style="font-size:1.85rem;">Ready for ${escapeHTML(translateFestivalName(fest.name))} ${state.year}</div>
             <p class="kpi-sub">Start recording daily Chanda offline, load a sample dataset to explore charts &amp; settlements, or import an Excel ledger.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1656,7 +1661,7 @@ function renderChandaTab(root) {
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <h1 class="page-title">${escapeHTML(fest.name)} — ${escapeHTML(tr('todays_chanda_title', "Today's Chanda"))}</h1>
+        <h1 class="page-title">${escapeHTML(translateFestivalName(fest.name))} — ${escapeHTML(tr('todays_chanda_title', "Today's Collection"))}</h1>
         <p class="page-subtitle">${escapeHTML(formatEventDateParts(ctx.today).full)} • ${escapeHTML(tr('active_collector', 'Active collector'))}: <strong>${escapeHTML(state.memberName || 'Select Member')}</strong></p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1805,7 +1810,7 @@ function renderEventsManager(root, { includePageHeader = false, showPublicLink =
     ${includePageHeader ? `
       <div class="page-head">
         <div>
-          <h1 class="page-title">KUSH ${escapeHTML(fest.name)} ${state.year}</h1>
+          <h1 class="page-title">KUSH ${escapeHTML(translateFestivalName(fest.name))} ${state.year}</h1>
           <p class="page-subtitle">${escapeHTML(tr('manage_events_sub', 'Add, edit, or manage festival events & YouTube video shown on the public page (/).'))}</p>
         </div>
         ${actionButtons}
@@ -1965,7 +1970,7 @@ function renderChandaVideos(root) {
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <h1 class="page-title">KUSH ${escapeHTML(fest.name)} ${state.year} — YouTube Videos</h1>
+        <h1 class="page-title">KUSH ${escapeHTML(translateFestivalName(fest.name))} ${state.year} — ${escapeHTML(tr('festival_videos', 'YouTube Videos'))}</h1>
         <p class="page-subtitle">Paste one or multiple YouTube video / livestream links below. Published videos appear immediately on the public page (<code>/</code>).</p>
       </div>
       ${videos.length > 1 ? `
@@ -2136,7 +2141,7 @@ function renderSlidesManager(root, { includePageHeader = false } = {}) {
     ${includePageHeader ? `
       <div class="page-head">
         <div>
-          <h1 class="page-title">KUSH ${escapeHTML(fest.name)} ${state.year} — Home Slideshow</h1>
+          <h1 class="page-title">KUSH ${escapeHTML(translateFestivalName(fest.name))} ${state.year} — ${escapeHTML(tr('admin_nav_slides_full', 'Home Slideshow'))}</h1>
           <p class="page-subtitle">Upload festival photos for the main page slideshow (<code>/</code>). You can select multiple photos at once.</p>
         </div>
         ${slides.length > 0 ? `<button type="button" class="btn btn-ghost btn-sm" id="slides-clear-all-btn">${iconSpan('trash')} Clear All (${slides.length})</button>` : ''}
