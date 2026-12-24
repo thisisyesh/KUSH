@@ -31,14 +31,13 @@
       <nav class="nav-list" id="desktop-nav"></nav>
 
       <div class="sidebar-footer">
-        <button class="member-switch-btn" id="btn-open-profile">
+        <div class="member-switch-btn" id="btn-open-profile" style="cursor:default;">
           <span class="avatar-dot" id="sidebar-avatar">K</span>
           <div class="member-switch-info">
             <div class="member-switch-name" id="sidebar-user-name">Select Member</div>
-            <div class="member-switch-role">Switch collector</div>
+            <div class="member-switch-role">Fixed Collector</div>
           </div>
-          <span class="chevron-muted">›</span>
-        </button>
+        </div>
       </div>
     </aside>
 
@@ -70,7 +69,7 @@
 
       <header class="topbar">
         <div class="topbar-left">
-          <div class="mobile-brand" role="button" tabindex="0" aria-label="Switch Member Profile">
+          <div class="mobile-brand">
             <img src="../assets/ganesha-icon.png?v=22" alt="KUSH" class="mobile-logo" />
             <div>
               <div class="mobile-title">KUSH</div>
@@ -126,9 +125,9 @@
     if ('serviceWorker' in navigator) {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '48') return;
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '49') return;
         reloading = true;
-        sessionStorage.setItem('kush_sw_reloaded', '48');
+        sessionStorage.setItem('kush_sw_reloaded', '49');
         window.location.reload();
       });
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});

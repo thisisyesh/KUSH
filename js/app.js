@@ -171,28 +171,35 @@ function showToast(msg, actionLabel = '', onAction = null) {
   setTimeout(() => el.remove(), actionLabel ? 4500 : 2800);
 }
 
-function openModal(title, html) {
+let modalLocked = false;
+
+function openModal(title, html, { locked = false } = {}) {
+  modalLocked = Boolean(locked);
   document.getElementById('modal-title').textContent = title;
   document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal-close')?.classList.toggle('hidden', modalLocked);
   document.getElementById('modal-backdrop').classList.remove('hidden');
   document.body.classList.add('modal-open');
 }
 
-function closeModal() {
+function closeModal(force = false) {
+  if (modalLocked && !force) return;
+  modalLocked = false;
+  document.getElementById('modal-close')?.classList.remove('hidden');
   document.getElementById('modal-backdrop').classList.add('hidden');
   document.body.classList.remove('modal-open');
 }
 
-document.getElementById('modal-close').addEventListener('click', closeModal);
+document.getElementById('modal-close').addEventListener('click', () => closeModal(false));
 document.getElementById('modal-backdrop').addEventListener('click', (e) => {
-  if (e.target.id === 'modal-backdrop') closeModal();
+  if (e.target.id === 'modal-backdrop') closeModal(false);
 });
 
 // Keyboard shortcuts: Escape closes modal; c/e/t open drawers; / focuses search
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (!document.getElementById('modal-backdrop').classList.contains('hidden')) {
-      closeModal();
+      closeModal(false);
     }
     return;
   }
@@ -663,16 +670,26 @@ function openChandaDrawer(prefillAmount = '') {
         <label>Date</label>
         <input type="date" name="date" class="form-control" value="${todayISO()}" ${isAdminRoute ? '' : 'readonly'} required />
       </div>
-      <div class="form-group" style="grid-column: 1 / -1;">
-        <label>Collected By *</label>
-        <div class="chip-row" style="margin-bottom:6px;">
-          ${topCollectors.map((m) => `<button type="button" class="amount-chip collector-pill ${state.memberName === m ? 'active' : ''}" data-val="${escapeHTML(m)}">${escapeHTML(m)}</button>`).join('')}
+      ${isAdminRoute ? `
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label>Collected By *</label>
+          <div class="chip-row" style="margin-bottom:6px;">
+            ${topCollectors.map((m) => `<button type="button" class="amount-chip collector-pill ${state.memberName === m ? 'active' : ''}" data-val="${escapeHTML(m)}">${escapeHTML(m)}</button>`).join('')}
+          </div>
+          <input type="text" name="member_name" id="chanda-collector-input" list="chanda-collectors" class="form-control" value="${escapeHTML(state.memberName)}" placeholder="Select or type collector" required />
+          <datalist id="chanda-collectors">
+            ${roster.map((m) => `<option value="${escapeHTML(m)}"></option>`).join('')}
+          </datalist>
         </div>
-        <input type="text" name="member_name" id="chanda-collector-input" list="chanda-collectors" class="form-control" value="${escapeHTML(state.memberName)}" placeholder="Select or type collector" required />
-        <datalist id="chanda-collectors">
-          ${roster.map((m) => `<option value="${escapeHTML(m)}"></option>`).join('')}
-        </datalist>
-      </div>
+      ` : `
+        <input type="hidden" name="member_name" value="${escapeHTML(state.memberName || 'Collector')}" />
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <div class="summary-strip">
+            <span>Collected By</span>
+            <strong>${escapeHTML(state.memberName || 'Collector')}</strong>
+          </div>
+        </div>
+      `}
       <div class="form-group" style="grid-column: 1 / -1;">
         <label>Notes (Optional)</label>
         <input type="text" name="notes" class="form-control" placeholder="Street / Shop / Remarks" />
@@ -744,13 +761,23 @@ function openExpenseDrawer() {
         <input type="date" name="date" class="form-control" value="${todayISO()}" ${isAdminRoute ? '' : 'readonly'} required />
       </div>
       ${renderPaymentModeField('exp-mode-select')}
-      <div class="form-group" style="grid-column: 1 / -1;">
-        <label>Paid By (Member) *</label>
-        <input type="text" name="member_name" list="exp-members" class="form-control" value="${escapeHTML(state.memberName)}" placeholder="Select member" required />
-        <datalist id="exp-members">
-          ${roster.map((m) => `<option value="${escapeHTML(m)}"></option>`).join('')}
-        </datalist>
-      </div>
+      ${isAdminRoute ? `
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label>Paid By (Member) *</label>
+          <input type="text" name="member_name" list="exp-members" class="form-control" value="${escapeHTML(state.memberName)}" placeholder="Select member" required />
+          <datalist id="exp-members">
+            ${roster.map((m) => `<option value="${escapeHTML(m)}"></option>`).join('')}
+          </datalist>
+        </div>
+      ` : `
+        <input type="hidden" name="member_name" value="${escapeHTML(state.memberName || 'Collector')}" />
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <div class="summary-strip">
+            <span>Paid By</span>
+            <strong>${escapeHTML(state.memberName || 'Collector')}</strong>
+          </div>
+        </div>
+      `}
       <div class="form-group" style="grid-column: 1 / -1;">
         <label>Notes / Vendor / Bill Details</label>
         <input type="text" name="notes" class="form-control" placeholder="Optional bill/vendor info" />
@@ -3942,25 +3969,33 @@ function bindReverseButtons(root) {
 }
 
 function openProfileModal() {
+  if (!isAdminRoute && state.memberName) return;
   const roster = getMemberRoster();
-  openModal('Select Your Collector Profile', `
-    <p class="kpi-sub" style="margin-bottom:12px;">
-      Entries you record offline are tagged with your name so the Admin knows who collected or spent each amount.
-    </p>
-    <div class="chip-row">
-      ${roster.slice(0, 8).map((m) => `<button type="button" class="amount-chip prof-pick ${state.memberName === m ? 'active' : ''}" data-val="${escapeHTML(m)}">${escapeHTML(m)}</button>`).join('')}
-    </div>
-    <form id="profile-form" style="display:flex;flex-direction:column;gap:12px;">
-      <div class="form-group">
-        <label>Your Name *</label>
-        <input type="text" name="member" id="profile-name-input" list="profile-members-list" class="form-control" value="${escapeHTML(state.memberName)}" placeholder="e.g. Nani Anna" required />
-        <datalist id="profile-members-list">
-          ${roster.map((m) => `<option value="${escapeHTML(m)}"></option>`).join('')}
-        </datalist>
+  const isFirstLock = !isAdminRoute && !state.memberName;
+  openModal(
+    isFirstLock ? 'Welcome — Enter Your Collector Name' : 'Select Your Collector Profile',
+    `
+      <p class="kpi-sub" style="margin-bottom:12px;">
+        ${isFirstLock
+          ? 'Enter your name once to set up this phone. It stays fixed for all collections and receipts.'
+          : 'Entries you record offline are tagged with your name so the Admin knows who collected or spent each amount.'}
+      </p>
+      <div class="chip-row">
+        ${roster.slice(0, 8).map((m) => `<button type="button" class="amount-chip prof-pick ${state.memberName === m ? 'active' : ''}" data-val="${escapeHTML(m)}">${escapeHTML(m)}</button>`).join('')}
       </div>
-      <button type="submit" class="btn btn-primary">Save Profile</button>
-    </form>
-  `);
+      <form id="profile-form" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="form-group">
+          <label>Your Name *</label>
+          <input type="text" name="member" id="profile-name-input" list="profile-members-list" class="form-control" value="${escapeHTML(state.memberName)}" placeholder="e.g. Nani Anna" required autofocus />
+          <datalist id="profile-members-list">
+            ${roster.map((m) => `<option value="${escapeHTML(m)}"></option>`).join('')}
+          </datalist>
+        </div>
+        <button type="submit" class="btn btn-primary">${isFirstLock ? 'Save &amp; Lock My Name' : 'Save Profile'}</button>
+      </form>
+    `,
+    { locked: isFirstLock }
+  );
   bindPickerPills(document.getElementById('modal-body'), '.prof-pick', '#profile-name-input');
   document.getElementById('profile-form').addEventListener('submit', (ev) => {
     ev.preventDefault();
@@ -3969,8 +4004,8 @@ function openProfileModal() {
     state.memberName = name;
     localStorage.setItem('kush_member_name', name);
     updateUserLabels();
-    closeModal();
-    showToast(`Active collector: ${name}`);
+    closeModal(true);
+    showToast(`Collector set to ${name}`);
     renderCurrentTab();
   });
 }
@@ -4068,9 +4103,13 @@ document.getElementById('year-select').addEventListener('change', async (e) => {
   runSync(true);
 });
 
-document.getElementById('btn-open-profile')?.addEventListener('click', openProfileModal);
+document.getElementById('btn-open-profile')?.addEventListener('click', () => {
+  if (!state.memberName) openProfileModal();
+});
 if (!isAdminRoute) {
-  document.querySelector('.mobile-brand')?.addEventListener('click', openProfileModal);
+  document.querySelector('.mobile-brand')?.addEventListener('click', () => {
+    if (!state.memberName) openProfileModal();
+  });
 }
 document.getElementById('btn-quick-chanda')?.addEventListener('click', () => openChandaDrawer());
 document.getElementById('btn-quick-expense')?.addEventListener('click', openExpenseDrawer);
