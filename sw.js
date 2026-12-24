@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kush-v51';
+const CACHE_NAME = 'kush-v52';
 const ASSETS = [
   './',
   './index.html',
@@ -20,6 +20,7 @@ const ASSETS = [
   './js/icons.js',
   './js/install.js',
   './js/events.js',
+  './js/telugu-calendar.js',
   './js/public-calendar.js',
   './js/db.js',
   './js/sync.js',

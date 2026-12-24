@@ -1,5 +1,6 @@
 // KUSH — Shared Events Calendar Storage & Helpers
 import { escapeHTML, generateUUID } from './constants.js';
+import { getTeluguMonthMeta, getTeluguDayInfo, getTeluguMonthEntries } from './telugu-calendar.js';
 
 const EVENTS_STORAGE_KEY = 'kush_events_v1';
 const VIDEO_STORAGE_KEY = 'kush_public_video_v1';
@@ -289,11 +290,13 @@ export function getDefaultEventsForYear(year, festivalId = 'ganesh') {
       }
     ];
   }
+  const chavithiStartDay = y === 2027 ? 4 : 14;
+  const isoDay = (offset) => `${y}-09-${String(chavithiStartDay + offset).padStart(2, '0')}`;
   return [
     {
       id: `evt-${y}-1`,
       year: y,
-      date: `${y}-09-14`,
+      date: isoDay(0),
       time: '07:30 AM',
       title: 'Prana Pratishtha & First Maha Pooja',
       category: 'Pooja',
@@ -304,7 +307,7 @@ export function getDefaultEventsForYear(year, festivalId = 'ganesh') {
     {
       id: `evt-${y}-2`,
       year: y,
-      date: `${y}-09-15`,
+      date: isoDay(1),
       time: '06:30 PM',
       title: 'Evening Deeparadhana & Bhajans',
       category: 'Cultural',
@@ -315,7 +318,7 @@ export function getDefaultEventsForYear(year, festivalId = 'ganesh') {
     {
       id: `evt-${y}-3`,
       year: y,
-      date: `${y}-09-16`,
+      date: isoDay(2),
       time: '12:30 PM',
       title: 'Maha Annadanam Feast',
       category: 'Annadanam',
@@ -326,7 +329,7 @@ export function getDefaultEventsForYear(year, festivalId = 'ganesh') {
     {
       id: `evt-${y}-4`,
       year: y,
-      date: `${y}-09-17`,
+      date: isoDay(3),
       time: '05:30 PM',
       title: 'Children Cultural Program & Prize Distribution',
       category: 'Cultural',
@@ -337,7 +340,7 @@ export function getDefaultEventsForYear(year, festivalId = 'ganesh') {
     {
       id: `evt-${y}-5`,
       year: y,
-      date: `${y}-09-18`,
+      date: isoDay(4),
       time: '07:00 PM',
       title: 'Maha Laddu Auction & Lucky Draw',
       category: 'Laddu Auction',
@@ -348,7 +351,7 @@ export function getDefaultEventsForYear(year, festivalId = 'ganesh') {
     {
       id: `evt-${y}-6`,
       year: y,
-      date: `${y}-09-19`,
+      date: isoDay(5),
       time: '03:00 PM',
       title: 'Grand Nimajjanam Shobha Yatra',
       category: 'Nimajjanam',
@@ -465,6 +468,9 @@ export function buildMonthGridHTML(year, monthIndex, events, selectedDate = '') 
   const startDow = first.getDay();
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
   const monthLabel = first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  const tMeta = getTeluguMonthMeta(year, monthIndex);
+  const tEntries = getTeluguMonthEntries(year, monthIndex);
+  const selectedTelugu = selectedDate ? getTeluguDayInfo(selectedDate) : null;
 
   const countByDate = {};
   events.forEach((e) => {
@@ -479,11 +485,34 @@ export function buildMonthGridHTML(year, monthIndex, events, selectedDate = '') 
   for (let d = 1; d <= daysInMonth; d++) {
     const iso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     const count = countByDate[iso] || 0;
+    const tInfo = getTeluguDayInfo(iso);
     const isSel = selectedDate === iso;
+    const cls = [
+      'cal-cell',
+      'cal-day',
+      count > 0 ? 'has-events' : '',
+      tInfo.festival ? 'is-telugu-fest' : '',
+      tInfo.pournami ? 'is-pournami' : '',
+      tInfo.amavasya ? 'is-amavasya' : '',
+      tInfo.ekadashi ? 'is-ekadashi' : '',
+      isSel ? 'selected' : ''
+    ].filter(Boolean).join(' ');
+
+    const tip = [
+      count > 0 ? `${count} Pandal ${count === 1 ? 'Event' : 'Events'}` : '',
+      ...tInfo.labels
+    ].filter(Boolean).join(' • ');
+
     cells.push(`
-      <button type="button" class="cal-cell cal-day ${count > 0 ? 'has-events' : ''} ${isSel ? 'selected' : ''}" data-cal-date="${escapeHTML(iso)}" ${count === 0 ? 'aria-label="No events"' : ''}>
+      <button type="button" class="${cls}" data-cal-date="${escapeHTML(iso)}" title="${escapeHTML(tip || iso)}" aria-label="${escapeHTML(tip || iso)}">
         <span class="cal-day-num">${d}</span>
-        ${count > 0 ? `<span class="cal-dot-row">${'<span class="cal-dot"></span>'.repeat(Math.min(count, 3))}</span>` : ''}
+        <span class="cal-dot-row">
+          ${count > 0 ? `<span class="cal-dot cal-dot-event"></span>` : ''}
+          ${tInfo.festival ? `<span class="cal-dot cal-dot-fest"></span>` : ''}
+          ${tInfo.pournami ? `<span class="cal-dot cal-dot-pournami"></span>` : ''}
+          ${tInfo.amavasya ? `<span class="cal-dot cal-dot-amavasya"></span>` : ''}
+          ${tInfo.ekadashi ? `<span class="cal-dot cal-dot-ekadashi"></span>` : ''}
+        </span>
       </button>
     `);
   }
@@ -492,13 +521,41 @@ export function buildMonthGridHTML(year, monthIndex, events, selectedDate = '') 
     <div class="cal-widget">
       <div class="cal-head">
         <button type="button" class="btn btn-ghost btn-sm" id="cal-prev-month" aria-label="Previous month">‹</button>
-        <strong class="cal-month-title">${escapeHTML(monthLabel)}</strong>
+        <div style="text-align:center;">
+          <strong class="cal-month-title">${escapeHTML(monthLabel)}</strong>
+          ${tMeta.supported ? `<div class="cal-telugu-sub">${escapeHTML(tMeta.masam)}</div>` : ''}
+        </div>
         <button type="button" class="btn btn-ghost btn-sm" id="cal-next-month" aria-label="Next month">›</button>
       </div>
+      ${tMeta.supported ? `<div class="cal-samvatsaram-pill">${escapeHTML(tMeta.samvatsaram)}</div>` : ''}
       <div class="cal-grid">
         ${weekdays.map((w) => `<div class="cal-wd">${w}</div>`).join('')}
         ${cells.join('')}
       </div>
+      <div class="cal-legend">
+        <span><i class="cal-dot cal-dot-fest"></i> Festival</span>
+        <span><i class="cal-dot cal-dot-event"></i> KUSH Event</span>
+        <span><i class="cal-dot cal-dot-pournami"></i> Pournami</span>
+        <span><i class="cal-dot cal-dot-amavasya"></i> Amavasya</span>
+        <span><i class="cal-dot cal-dot-ekadashi"></i> Ekadashi</span>
+      </div>
+      ${selectedTelugu && selectedTelugu.hasAny ? `
+        <div class="cal-selected-panchang">
+          <strong>${escapeHTML(formatEventDateParts(selectedDate).full)}:</strong>
+          <span>${escapeHTML(selectedTelugu.labels.join(' • '))}</span>
+        </div>
+      ` : ''}
+      ${tEntries.length > 0 ? `
+        <div class="cal-panchang-list">
+          <div class="cal-panchang-head">Telugu Panchangam • ${escapeHTML(first.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }))}</div>
+          ${tEntries.map((item) => `
+            <button type="button" class="cal-panchang-row ${selectedDate === item.date ? 'active' : ''}" data-cal-date="${escapeHTML(item.date)}">
+              <span class="cal-panchang-day cal-kind-${escapeHTML(item.kind)}">${String(item.dayNum).padStart(2, '0')}</span>
+              <span class="cal-panchang-label">${escapeHTML(item.labels.join(' • '))}</span>
+            </button>
+          `).join('')}
+        </div>
+      ` : ''}
     </div>
   `;
 }

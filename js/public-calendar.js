@@ -2,6 +2,7 @@
 import { escapeHTML, getFestivalYears } from './constants.js';
 import { ICONS } from './icons.js';
 import { createInstallController } from './install.js';
+import { getTeluguDayInfo } from './telugu-calendar.js';
 import {
   getActiveFestival,
   saveFestivals,
@@ -196,9 +197,8 @@ function render() {
 
     <div class="public-cal-layout">
       <div class="card">
-        <h3 class="section-title" style="margin-bottom:10px;">Festival Calendar</h3>
+        <h3 class="section-title" style="margin-bottom:10px;">Telugu &amp; Festival Calendar</h3>
         ${buildMonthGridHTML(state.year, state.monthIndex, allEvents, state.selectedDate)}
-        <p class="kpi-sub" style="margin-top:10px;">Tap any highlighted date to filter that day's events.</p>
       </div>
 
       <div class="card">
@@ -218,7 +218,10 @@ function render() {
         <div class="event-list">
           ${filtered.length === 0 ? `
             <div style="text-align:center;padding:36px 16px;color:var(--ink-3);">
-              <p>No events scheduled for this selection yet.</p>
+              ${state.selectedDate && getTeluguDayInfo(state.selectedDate).hasAny ? `
+                <p style="font-weight:700;color:var(--brand);margin-bottom:6px;">${escapeHTML(getTeluguDayInfo(state.selectedDate).labels.join(' • '))}</p>
+                <p>No KUSH Pandal event added on this date yet.</p>
+              ` : '<p>No events scheduled for this selection yet.</p>'}
               ${(state.selectedDate || state.category !== 'all') ? '<button type="button" class="btn btn-secondary btn-sm" id="reset-pub-filters" style="margin-top:10px;">Show All Events</button>' : ''}
             </div>
           ` : filtered.map((e) => {
