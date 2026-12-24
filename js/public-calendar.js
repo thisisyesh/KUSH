@@ -40,9 +40,66 @@ const state = {
   category: 'all',
   selectedDate: '',
   monthIndex: 8,
-  activeSlideIndex: 0
+  activeSlideIndex: 0,
+  installDismissed: sessionStorage.getItem('kush_install_dismissed') === '1',
+  installHint: ''
 };
 let slideAutoTimer = null;
+let deferredInstallPrompt = null;
+
+function isAppStandalone() {
+  return window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
+}
+
+function isIosSafari() {
+  const ua = navigator.userAgent || '';
+  return /iPhone|iPad|iPod/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua);
+}
+
+async function triggerInstallShortcut() {
+  if (deferredInstallPrompt) {
+    try {
+      await deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (choice?.outcome === 'accepted') {
+        state.installDismissed = true;
+        state.installHint = '';
+        render();
+        return;
+      }
+    } catch {
+      // fall through to manual hint
+    }
+  }
+  state.installDismissed = false;
+  state.installHint = isIosSafari()
+    ? 'In Safari: tap the Share button at the bottom, then choose "Add to Home Screen".'
+    : 'In your browser menu (⋮), tap "Install app" or "Add to Home screen".';
+  render();
+}
+
+function syncInstallHeaderBtn() {
+  const btn = document.getElementById('pub-install-header-btn');
+  if (!btn) return;
+  btn.classList.toggle('hidden', isAppStandalone());
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  state.installHint = '';
+  syncInstallHeaderBtn();
+  render();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  state.installDismissed = true;
+  state.installHint = '';
+  syncInstallHeaderBtn();
+  render();
+});
 
 function iconSpan(name) {
   return `<span class="icon">${ICONS[name] || ''}</span>`;
@@ -98,8 +155,26 @@ function render() {
     slideAutoTimer = null;
   }
 
+  const showInstallBanner = !isAppStandalone() && !state.installDismissed;
+
   const root = document.getElementById('public-calendar-root');
   root.innerHTML = `
+    ${showInstallBanner ? `
+      <div class="install-banner-card" id="pub-install-banner">
+        <div class="install-banner-main">
+          <img src="${APP_ROOT}assets/ganesha-icon.png?v=22" alt="KUSH" class="install-banner-icon" />
+          <div class="install-banner-copy">
+            <strong>Install KUSH on Home Screen</strong>
+            <span>${escapeHTML(state.installHint || 'Get a 1-tap shortcut for live festival photos, videos & schedule')}</span>
+          </div>
+        </div>
+        <div class="install-banner-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="pub-install-btn">${iconSpan('download')} Install App</button>
+          <button type="button" class="install-banner-close" id="pub-install-dismiss" aria-label="Dismiss install prompt">✕</button>
+        </div>
+      </div>
+    ` : ''}
+
     <div class="sacred-mantra-lintel" aria-label="Auspicious Invocation">
       <span class="sacred-rule"></span>
       <span class="sacred-mantra-text">ॐ • ${escapeHTML(fest.mantra)} • ॐ</span>
@@ -243,6 +318,14 @@ function render() {
     </footer>
   `;
 
+  syncInstallHeaderBtn();
+  document.getElementById('pub-install-btn')?.addEventListener('click', triggerInstallShortcut);
+  document.getElementById('pub-install-dismiss')?.addEventListener('click', () => {
+    state.installDismissed = true;
+    sessionStorage.setItem('kush_install_dismissed', '1');
+    render();
+  });
+
   const goToSlide = (nextIdx) => {
     if (displaySlides.length <= 1) return;
     const total = displaySlides.length;
@@ -382,6 +465,8 @@ async function refreshCloudEvents() {
   }
 }
 refreshCloudEvents();
+
+document.getElementById('pub-install-header-btn')?.addEventListener('click', triggerInstallShortcut);
 
 document.getElementById('pub-year-select').addEventListener('change', (e) => {
   state.year = Number(e.target.value);

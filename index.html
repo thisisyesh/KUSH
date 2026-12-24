@@ -30,6 +30,20 @@
       </div>
 
       <div class="topbar-right">
+        <button
+          type="button"
+          id="pub-install-header-btn"
+          class="social-header-btn social-install hidden"
+          aria-label="Add KUSH shortcut to Home Screen"
+          title="Add KUSH Shortcut"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span class="social-label">Install</span>
+        </button>
         <div class="social-header-links" aria-label="Official KUSH Social Channels">
           <a
             href="https://www.youtube.com/@kush9__"
@@ -73,9 +87,9 @@
     if ('serviceWorker' in navigator) {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '45') return;
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '46') return;
         reloading = true;
-        sessionStorage.setItem('kush_sw_reloaded', '45');
+        sessionStorage.setItem('kush_sw_reloaded', '46');
         window.location.reload();
       });
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});
