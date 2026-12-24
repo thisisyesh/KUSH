@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kush-v30';
+const CACHE_NAME = 'kush-v31';
 const ASSETS = [
   './',
   './index.html',

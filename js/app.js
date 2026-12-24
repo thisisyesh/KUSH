@@ -314,7 +314,7 @@ function buildNav() {
 
   const items = [
     { id: 'chanda', label: 'Today', full: "Today's Collection", icon: 'chanda' },
-    { id: 'calendar', label: 'Events', full: 'Events Calendar', icon: 'calendar' }
+    { id: 'calendar', label: 'Events', full: 'Manage Events', icon: 'calendar' }
   ];
 
   if (state.tab !== 'chanda' && state.tab !== 'calendar') {
@@ -1709,7 +1709,11 @@ function renderChandaTab(root) {
   renderChandaList();
 }
 
-function renderChandaCalendar(root) {
+/**
+ * Render interactive Events Calendar & Event Manager (Add / Edit / Delete + Month Grid + YouTube).
+ * Shared between /chanda (Events tab) and /admin (Events Calendar tab).
+ */
+function renderEventsManager(root, { includePageHeader = false, showPublicLink = false } = {}) {
   const fest = getActiveFestival();
   const allEvents = getEvents(state.year, fest.id);
   if (allEvents.length > 0 && !state.chandaCalMonthSet && /^\d{4}-\d{2}-\d{2}$/.test(allEvents[0].date)) {
@@ -1722,17 +1726,36 @@ function renderChandaCalendar(root) {
     return true;
   });
 
-  root.innerHTML = `
-    <div class="page-head">
-      <div>
-        <h1 class="page-title">KUSH ${escapeHTML(fest.name)} ${state.year}</h1>
-        <p class="page-subtitle">${escapeHTML(fest.tagline)}</p>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        ${state.chandaCalDate ? `<button type="button" class="btn btn-secondary btn-sm" id="chanda-clear-date">Showing ${escapeHTML(formatEventDateParts(state.chandaCalDate).full)} ✕</button>` : ''}
-        <button type="button" class="btn btn-primary btn-sm" id="chanda-cal-yt-btn">${iconSpan('video')} YouTube Video</button>
-      </div>
+  const actionButtons = `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      ${state.chandaCalDate ? `<button type="button" class="btn btn-secondary btn-sm" id="evt-clear-date">Showing ${escapeHTML(formatEventDateParts(state.chandaCalDate).full)} ✕</button>` : ''}
+      ${showPublicLink ? `<a class="btn btn-ghost btn-sm" href="${APP_ROOT}" target="_blank" rel="noopener">${iconSpan('calendar')} View Public Page</a>` : ''}
+      <button type="button" class="btn btn-secondary btn-sm" id="evt-yt-btn">${iconSpan('video')} YouTube Video</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="evt-seed-btn">Load Sample Events</button>
+      <button type="button" class="btn btn-primary btn-sm" id="evt-add-btn">${iconSpan('plus')} Add Event</button>
     </div>
+  `;
+
+  root.innerHTML = `
+    ${includePageHeader ? `
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">KUSH ${escapeHTML(fest.name)} ${state.year}</h1>
+          <p class="page-subtitle">Add, edit, or manage festival events &amp; YouTube video shown on the public page (<code>/</code>).</p>
+        </div>
+        ${actionButtons}
+      </div>
+    ` : `
+      <div class="card" style="margin-bottom:16px;">
+        <div class="section-header" style="margin-bottom:0;">
+          <div>
+            <h3 class="section-title">Events Calendar Manager (${allEvents.length})</h3>
+            <p class="kpi-sub">Events published here appear immediately on the public home page (<code>/</code>) for everyone.</p>
+          </div>
+          ${actionButtons}
+        </div>
+      </div>
+    `}
 
     <div class="public-cal-layout">
       <div class="card">
@@ -1745,9 +1768,9 @@ function renderChandaCalendar(root) {
         <div class="section-header" style="margin-bottom:14px;">
           <div>
             <h3 class="section-title">Festival Schedule (${filtered.length})</h3>
-            <p class="kpi-sub">All times in IST • Kummarathopu Pandal</p>
+            <p class="kpi-sub">All times in IST • ${escapeHTML(fest.venue || 'Kummarathopu Pandal')}</p>
           </div>
-          <div class="segmented-bar" id="chanda-cal-cats">
+          <div class="segmented-bar" id="evt-cal-cats">
             <button type="button" class="seg-btn ${state.chandaCalCategory === 'all' ? 'active' : ''}" data-cat="all">All</button>
             ${EVENT_CATEGORIES.map((c) => `
               <button type="button" class="seg-btn ${state.chandaCalCategory === c ? 'active' : ''}" data-cat="${escapeHTML(c)}">${escapeHTML(c)}</button>
@@ -1759,7 +1782,7 @@ function renderChandaCalendar(root) {
           ${filtered.length === 0 ? `
             <div style="text-align:center;padding:34px 16px;color:var(--ink-3);">
               <p>No events scheduled for this selection yet.</p>
-              ${(state.chandaCalDate || state.chandaCalCategory !== 'all') ? '<button type="button" class="btn btn-secondary btn-sm" id="chanda-reset-cal" style="margin-top:10px;">Show All Events</button>' : ''}
+              ${(state.chandaCalDate || state.chandaCalCategory !== 'all') ? '<button type="button" class="btn btn-secondary btn-sm" id="evt-reset-cal" style="margin-top:10px;">Show All Events</button>' : ''}
             </div>
           ` : filtered.map((e) => {
             const dp = formatEventDateParts(e.date);
@@ -1772,8 +1795,15 @@ function renderChandaCalendar(root) {
                 </div>
                 <div class="event-body">
                   <div class="event-top">
-                    <h4 class="event-title">${escapeHTML(e.title)}</h4>
-                    <span class="badge ${categoryBadgeClass(e.category)}">${escapeHTML(e.category)}</span>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <h4 class="event-title">${escapeHTML(e.title)}</h4>
+                      ${e.featured ? '<span class="badge badge-vip">Featured</span>' : ''}
+                      <span class="badge ${categoryBadgeClass(e.category)}">${escapeHTML(e.category)}</span>
+                    </div>
+                    <div style="display:flex;gap:6px;">
+                      <button type="button" class="btn btn-secondary btn-sm btn-edit-event" data-id="${escapeHTML(e.id)}">${iconSpan('edit')} Edit</button>
+                      <button type="button" class="btn btn-ghost btn-sm btn-del-event" data-id="${escapeHTML(e.id)}" title="Delete Event">${iconSpan('trash')}</button>
+                    </div>
                   </div>
                   <div class="event-meta">
                     ${e.time ? `<span>${iconSpan('clock')} ${escapeHTML(e.time)}</span>` : ''}
@@ -1789,37 +1819,68 @@ function renderChandaCalendar(root) {
     </div>
   `;
 
-  document.getElementById('chanda-cal-yt-btn')?.addEventListener('click', () => openPublicVideoModal());
+  const rerender = () => renderEventsManager(root, { includePageHeader, showPublicLink });
+
+  document.getElementById('evt-yt-btn')?.addEventListener('click', () => openPublicVideoModal());
+  document.getElementById('evt-add-btn')?.addEventListener('click', () => {
+    openAdminEventModal(null, rerender);
+  });
+  document.getElementById('evt-seed-btn')?.addEventListener('click', () => {
+    const list = resetSampleEvents(state.year, state.festivalId);
+    pushEventsToCloud(state.year, list, state.festivalId);
+    showToast(`Loaded ${list.length} sample events for ${getActiveFestival().name} ${state.year}`);
+    rerender();
+  });
+
+  root.querySelectorAll('.btn-edit-event').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = allEvents.find((x) => x.id === btn.dataset.id);
+      if (target) openAdminEventModal(target, rerender);
+    });
+  });
+  root.querySelectorAll('.btn-del-event').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = deleteEvent(state.year, btn.dataset.id, state.festivalId);
+      pushEventsToCloud(state.year, next, state.festivalId);
+      showToast('Event removed from calendar');
+      rerender();
+    });
+  });
+
   document.getElementById('cal-prev-month')?.addEventListener('click', () => {
     state.chandaCalMonth = (state.chandaCalMonth + 11) % 12;
-    renderChandaCalendar(root);
+    rerender();
   });
   document.getElementById('cal-next-month')?.addEventListener('click', () => {
     state.chandaCalMonth = (state.chandaCalMonth + 1) % 12;
-    renderChandaCalendar(root);
+    rerender();
   });
   root.querySelectorAll('[data-cal-date]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const d = btn.dataset.calDate;
       state.chandaCalDate = state.chandaCalDate === d ? '' : d;
-      renderChandaCalendar(root);
+      rerender();
     });
   });
-  document.getElementById('chanda-clear-date')?.addEventListener('click', () => {
+  document.getElementById('evt-clear-date')?.addEventListener('click', () => {
     state.chandaCalDate = '';
-    renderChandaCalendar(root);
+    rerender();
   });
-  document.getElementById('chanda-reset-cal')?.addEventListener('click', () => {
+  document.getElementById('evt-reset-cal')?.addEventListener('click', () => {
     state.chandaCalDate = '';
     state.chandaCalCategory = 'all';
-    renderChandaCalendar(root);
+    rerender();
   });
-  root.querySelectorAll('#chanda-cal-cats [data-cat]').forEach((btn) => {
+  root.querySelectorAll('#evt-cal-cats [data-cat]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.chandaCalCategory = btn.dataset.cat;
-      renderChandaCalendar(root);
+      rerender();
     });
   });
+}
+
+function renderChandaCalendar(root) {
+  renderEventsManager(root, { includePageHeader: true, showPublicLink: false });
 }
 
 function renderChandaVipHub() {
@@ -2797,90 +2858,7 @@ function renderAdminFestivals(subRoot) {
 }
 
 function renderAdminCalendar(subRoot) {
-  const fest = getActiveFestival();
-  const events = getEvents(state.year, fest.id);
-
-  subRoot.innerHTML = `
-    <div class="card">
-      <div class="section-header">
-        <div>
-          <h3 class="section-title">Events Calendar Manager (${events.length})</h3>
-          <p class="kpi-sub">Events published here appear immediately on the public home page (<code>/</code>) for everyone.</p>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <a class="btn btn-ghost btn-sm" href="${APP_ROOT}" target="_blank" rel="noopener">${iconSpan('calendar')} View Public Page</a>
-          <button type="button" class="btn btn-secondary btn-sm" id="admin-yt-btn">${iconSpan('video')} YouTube Video</button>
-          <button type="button" class="btn btn-secondary btn-sm" id="admin-seed-events-btn">Load Sample Events</button>
-          <button type="button" class="btn btn-primary btn-sm" id="admin-add-event-btn">${iconSpan('plus')} Add Event</button>
-        </div>
-      </div>
-
-      <div class="event-list">
-        ${events.length === 0 ? `
-          <div style="text-align:center;padding:34px 16px;color:var(--ink-3);">
-            <p>No events scheduled for KUSH ${state.year} yet.</p>
-          </div>
-        ` : events.map((e) => {
-          const dp = formatEventDateParts(e.date);
-          return `
-            <article class="event-card ${e.featured ? 'featured' : ''}">
-              <div class="event-date-box">
-                <span class="event-month">${escapeHTML(dp.month)}</span>
-                <strong class="event-day">${escapeHTML(dp.day)}</strong>
-                <span class="event-wd">${escapeHTML(dp.weekday)}</span>
-              </div>
-              <div class="event-body">
-                <div class="event-top">
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <h4 class="event-title">${escapeHTML(e.title)}</h4>
-                    ${e.featured ? '<span class="badge badge-vip">Featured</span>' : ''}
-                    <span class="badge ${categoryBadgeClass(e.category)}">${escapeHTML(e.category)}</span>
-                  </div>
-                  <div style="display:flex;gap:6px;">
-                    <button type="button" class="btn btn-secondary btn-sm btn-edit-event" data-id="${escapeHTML(e.id)}">${iconSpan('edit')} Edit</button>
-                    <button type="button" class="btn btn-ghost btn-sm btn-del-event" data-id="${escapeHTML(e.id)}" title="Delete Event">${iconSpan('trash')}</button>
-                  </div>
-                </div>
-                <div class="event-meta">
-                  ${e.time ? `<span>${iconSpan('clock')} ${escapeHTML(e.time)}</span>` : ''}
-                  ${e.venue ? `<span>${iconSpan('pin')} ${escapeHTML(e.venue)}</span>` : ''}
-                </div>
-                ${e.description ? `<p class="event-desc">${escapeHTML(e.description)}</p>` : ''}
-              </div>
-            </article>
-          `;
-        }).join('')}
-      </div>
-    </div>
-  `;
-
-  document.getElementById('admin-yt-btn').addEventListener('click', () => openPublicVideoModal());
-  document.getElementById('admin-add-event-btn').addEventListener('click', () => {
-    openAdminEventModal(null, () => renderAdminCalendar(subRoot));
-  });
-
-  document.getElementById('admin-seed-events-btn').addEventListener('click', () => {
-    const list = resetSampleEvents(state.year, state.festivalId);
-    pushEventsToCloud(state.year, list, state.festivalId);
-    showToast(`Loaded ${list.length} sample events for ${getActiveFestival().name} ${state.year}`);
-    renderAdminCalendar(subRoot);
-  });
-
-  subRoot.querySelectorAll('.btn-edit-event').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = events.find((x) => x.id === btn.dataset.id);
-      if (target) openAdminEventModal(target, () => renderAdminCalendar(subRoot));
-    });
-  });
-
-  subRoot.querySelectorAll('.btn-del-event').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const next = deleteEvent(state.year, btn.dataset.id, state.festivalId);
-      pushEventsToCloud(state.year, next, state.festivalId);
-      showToast('Event removed from calendar');
-      renderAdminCalendar(subRoot);
-    });
-  });
+  renderEventsManager(subRoot, { includePageHeader: false, showPublicLink: true });
 }
 
 function renderAdminBlueprint(subRoot) {
