@@ -1816,7 +1816,7 @@ function renderEventsManager(root, { includePageHeader = false, showPublicLink =
 
     <div class="public-cal-layout">
       <div class="card">
-        <h3 class="section-title" style="margin-bottom:10px;">${escapeHTML(tr('telugu_festival_cal', 'Telugu & Festival Calendar'))}</h3>
+        <h3 class="section-title" style="margin-bottom:10px;">${escapeHTML(tr('telugu_festival_cal', 'Telugu Calendar'))}</h3>
         ${buildMonthGridHTML(state.year, state.chandaCalMonth, allEvents, state.chandaCalDate)}
       </div>
 

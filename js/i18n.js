@@ -35,7 +35,7 @@ const TE_DICT = {
   swipe_more_videos: 'మరిన్ని వీడియోల కోసం పక్కకు స్వైప్ చేయండి →',
   video_word: 'వీడియో',
   videos_word: 'వీడియోలు',
-  telugu_festival_cal: 'తెలుగు & పండుగ క్యాలెండర్',
+  telugu_festival_cal: 'తెలుగు క్యాలెండర్',
   festival_schedule: 'పండుగ కార్యక్రమాలు',
   all_times_ist: 'అన్ని సమయాలు IST • కుమ్మరతోపు పండల్',
   all: 'అన్నీ',
