@@ -78,6 +78,7 @@ import {
   deletePublicVideo,
   clearPublicVideo,
   parseYouTubeVideoId,
+  bindVideoPlayButtons,
   formatEventDateParts,
   categoryBadgeClass,
   buildMonthGridHTML
@@ -1962,12 +1963,25 @@ function renderChandaVideos(root) {
           ${videos.map((v, idx) => `
             <article class="yt-saved-card" data-vid-id="${escapeHTML(v.id)}">
               <div class="video-embed-wrap">
-                <iframe
-                  src="https://www.youtube.com/embed/${escapeHTML(v.videoId)}?rel=0"
-                  title="${escapeHTML(v.title || `KUSH Video ${idx + 1}`)}"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowfullscreen
-                ></iframe>
+                <button
+                  type="button"
+                  class="video-thumb-btn"
+                  data-play-vid="${escapeHTML(v.videoId)}"
+                  data-play-title="${escapeHTML(v.title || `KUSH Video ${idx + 1}`)}"
+                  aria-label="Preview ${escapeHTML(v.title || `Video ${idx + 1}`)}"
+                >
+                  <img
+                    src="https://i.ytimg.com/vi/${escapeHTML(v.videoId)}/hqdefault.jpg"
+                    alt="${escapeHTML(v.title || `KUSH Video ${idx + 1}`)}"
+                    class="video-thumb-img"
+                    loading="lazy"
+                  />
+                  <div class="video-thumb-scrim">
+                    <span class="video-play-pill">
+                      <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>
+                    </span>
+                  </div>
+                </button>
               </div>
               <div class="yt-saved-body">
                 <div style="display:flex;gap:6px;align-items:center;">
@@ -2042,6 +2056,8 @@ function renderChandaVideos(root) {
       renderChandaVideos(root);
     });
   });
+
+  bindVideoPlayButtons(root);
 }
 
 function renderChandaVipHub() {

@@ -13,6 +13,7 @@ import {
   saveEvents,
   getPublicVideos,
   savePublicVideos,
+  bindVideoPlayButtons,
   formatEventDateParts,
   categoryBadgeClass,
   buildMonthGridHTML
@@ -97,28 +98,47 @@ function render() {
 
     ${videos.length > 0 ? `
       <div class="card video-feature-card">
-        <div class="section-header" style="margin-bottom:12px;">
+        <div class="video-sec-head">
           <div>
-            <h3 class="section-title">${iconSpan('video')} ${videos.length === 1 ? escapeHTML(videos[0].title || `KUSH ${fest.name} ${state.year} Video`) : `KUSH ${escapeHTML(fest.name)} ${state.year} Videos (${videos.length})`}</h3>
-            <p class="kpi-sub">Shared by KUSH Team</p>
+            <h3 class="section-title">${iconSpan('video')} ${videos.length === 1 ? escapeHTML(videos[0].title || `${fest.name} ${state.year} Video`) : `${escapeHTML(fest.name)} Videos`}</h3>
+            <p class="kpi-sub">Shared by KUSH Team • Tap to play</p>
           </div>
           <span class="badge badge-brand">${videos.length === 1 ? 'YouTube' : `${videos.length} Videos`}</span>
         </div>
         <div class="video-gallery-grid ${videos.length > 1 ? 'multi' : ''}">
           ${videos.map((v, idx) => `
-            <div class="video-card-item">
+            <div class="video-card-item" data-vid-item="${escapeHTML(v.videoId)}">
               <div class="video-embed-wrap">
-                <iframe
-                  src="https://www.youtube.com/embed/${escapeHTML(v.videoId)}?rel=0"
-                  title="${escapeHTML(v.title || `KUSH YouTube Video ${idx + 1}`)}"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowfullscreen
-                ></iframe>
+                <button
+                  type="button"
+                  class="video-thumb-btn"
+                  data-play-vid="${escapeHTML(v.videoId)}"
+                  data-play-title="${escapeHTML(v.title || `KUSH Video ${idx + 1}`)}"
+                  aria-label="Play ${escapeHTML(v.title || `Festival Video ${idx + 1}`)}"
+                >
+                  <img
+                    src="https://i.ytimg.com/vi/${escapeHTML(v.videoId)}/hqdefault.jpg"
+                    alt="${escapeHTML(v.title || `Festival Video ${idx + 1}`)}"
+                    class="video-thumb-img"
+                    loading="lazy"
+                  />
+                  <div class="video-thumb-scrim">
+                    <span class="video-play-pill">
+                      <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>
+                    </span>
+                  </div>
+                </button>
               </div>
-              ${(videos.length > 1 || v.title) ? `<div class="video-item-title">${escapeHTML(v.title || `Festival Video ${idx + 1}`)}</div>` : ''}
+              ${(videos.length > 1 || v.title) ? `
+                <div class="video-item-footer">
+                  <div class="video-item-title">${escapeHTML(v.title || `Festival Video ${idx + 1}`)}</div>
+                  ${videos.length > 1 ? `<span class="video-item-index">${idx + 1} / ${videos.length}</span>` : ''}
+                </div>
+              ` : ''}
             </div>
           `).join('')}
         </div>
+        ${videos.length > 1 ? `<div class="video-swipe-hint">Swipe sideways for more videos →</div>` : ''}
       </div>
     ` : ''}
 
@@ -176,6 +196,8 @@ function render() {
       </div>
     </div>
   `;
+
+  bindVideoPlayButtons(root);
 
   document.getElementById('cal-prev-month')?.addEventListener('click', () => {
     state.monthIndex = (state.monthIndex + 11) % 12;
