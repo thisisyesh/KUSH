@@ -78,6 +78,7 @@ import {
   deletePublicVideo,
   clearPublicVideo,
   parseYouTubeVideoId,
+  renderVideoThumbHTML,
   getHeroSlides,
   saveHeroSlides,
   compressImageFileToDataUrl,
@@ -342,7 +343,7 @@ function buildNav() {
   const items = [
     { id: 'chanda', label: tr('chanda_today_nav', 'Today'), full: tr('chanda_today_full', "Today's Collection"), icon: 'chanda' },
     { id: 'calendar', label: tr('chanda_events_nav', 'Events'), full: tr('chanda_events_full', 'Manage Events'), icon: 'calendar' },
-    { id: 'videos', label: tr('chanda_videos_nav', 'Videos'), full: tr('chanda_videos_full', 'YouTube Videos'), icon: 'video' },
+    { id: 'videos', label: tr('chanda_videos_nav', 'Videos'), full: tr('chanda_videos_full', 'Video Links'), icon: 'video' },
     { id: 'slides', label: tr('chanda_slides_nav', 'Slides'), full: tr('chanda_slides_full', 'Home Slideshow'), icon: 'image' }
   ];
 
@@ -1658,7 +1659,7 @@ function renderChandaTab(root) {
         <p class="page-subtitle">${escapeHTML(formatEventDateParts(ctx.today).full)} • ${escapeHTML(tr('active_collector', 'Active collector'))}: <strong>${escapeHTML(state.memberName || 'Select Member')}</strong></p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-secondary btn-sm" id="chanda-yt-btn">${iconSpan('video')} ${escapeHTML(tr('youtube_video_btn', 'YouTube Video'))}</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="chanda-yt-btn">${iconSpan('video')} ${escapeHTML(tr('youtube_video_btn', 'Video Links'))}</button>
         <button type="button" class="btn btn-secondary btn-sm" id="chanda-show-qr-btn">${escapeHTML(tr('show_upi_qr', 'Show UPI QR'))}</button>
         <button type="button" class="btn btn-secondary btn-sm" id="chanda-add-exp-btn">${iconSpan('expense')} ${escapeHTML(tr('add_expense_btn', 'Add Expense'))}</button>
         <button class="btn btn-primary btn-sm" id="chanda-new-btn">${iconSpan('plus')} ${escapeHTML(tr('new_chanda_btn', 'New Chanda'))}</button>
@@ -1793,7 +1794,7 @@ function renderEventsManager(root, { includePageHeader = false, showPublicLink =
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       ${state.chandaCalDate ? `<button type="button" class="btn btn-secondary btn-sm" id="evt-clear-date">Showing ${escapeHTML(formatEventDateParts(state.chandaCalDate).full)} ✕</button>` : ''}
       ${showPublicLink ? `<a class="btn btn-ghost btn-sm" href="${APP_ROOT}" target="_blank" rel="noopener">${iconSpan('calendar')} View Public Page</a>` : ''}
-      <button type="button" class="btn btn-secondary btn-sm" id="evt-yt-btn">${iconSpan('video')} ${escapeHTML(tr('youtube_video_btn', 'YouTube Video'))}</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="evt-yt-btn">${iconSpan('video')} ${escapeHTML(tr('youtube_video_btn', 'Video Links'))}</button>
       <button type="button" class="btn btn-secondary btn-sm" id="evt-seed-btn">${escapeHTML(tr('load_sample_events', 'Load Sample Events'))}</button>
       <button type="button" class="btn btn-primary btn-sm" id="evt-add-btn">${iconSpan('plus')} ${escapeHTML(tr('add_event', 'Add Event'))}</button>
     </div>
@@ -1958,13 +1959,14 @@ function renderChandaCalendar(root) {
 
 function renderChandaVideos(root) {
   const fest = getActiveFestival();
+  const festLabel = translateFestivalName(fest.name);
   const videos = getPublicVideos(state.year, fest.id);
 
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <h1 class="page-title">KUSH ${escapeHTML(translateFestivalName(fest.name))} ${state.year} — ${escapeHTML(tr('festival_videos', 'YouTube Videos'))}</h1>
-        <p class="page-subtitle">Paste one or multiple YouTube video / livestream links below. Published videos appear immediately on the public page (<code>/</code>).</p>
+        <h1 class="page-title">KUSH ${escapeHTML(festLabel)} ${state.year} — ${escapeHTML(tr('festival_videos', 'Videos'))}</h1>
+        <p class="page-subtitle">Paste one or multiple YouTube or Instagram video links below. Published links appear immediately on the public page (<code>/</code>).</p>
       </div>
       ${videos.length > 1 ? `
         <button type="button" class="btn btn-ghost btn-sm" id="yt-clear-all-btn">${iconSpan('trash')} Remove All (${videos.length})</button>
@@ -1974,20 +1976,20 @@ function renderChandaVideos(root) {
     <div class="card" style="margin-bottom:16px;">
       <div class="section-header" style="margin-bottom:12px;">
         <div>
-          <h3 class="section-title">Paste YouTube Video Links</h3>
-          <p class="kpi-sub">Supports standard links, <code>youtu.be/</code>, <code>/live/</code>, and <code>/shorts/</code> — one per line, space, or comma separated.</p>
+          <h3 class="section-title">${escapeHTML(tr('paste_yt_links', 'Paste Video Links'))}</h3>
+          <p class="kpi-sub">Supports YouTube (<code>watch</code>, <code>youtu.be/</code>, <code>/live/</code>, <code>/shorts/</code>) &amp; Instagram (<code>/reel/</code>, <code>/p/</code>, <code>/tv/</code>) — one per line, space, or comma separated.</p>
         </div>
       </div>
 
       <form id="chanda-multi-video-form" style="display:flex;flex-direction:column;gap:12px;">
         <div class="form-group">
-          <label for="yt-multi-urls">YouTube URLs *</label>
+          <label for="yt-multi-urls">Video URLs (YouTube / Instagram) *</label>
           <textarea
             id="yt-multi-urls"
             name="urls"
             class="form-control"
             rows="4"
-            placeholder="https://www.youtube.com/watch?v=...&#10;https://youtu.be/...&#10;https://www.youtube.com/live/..."
+            placeholder="https://www.youtube.com/watch?v=...&#10;https://youtu.be/...&#10;https://www.instagram.com/reel/..."
             required
           ></textarea>
         </div>
@@ -2002,7 +2004,7 @@ function renderChandaVideos(root) {
           />
         </div>
         <div>
-          <button type="submit" class="btn btn-primary" id="yt-publish-btn">${iconSpan('video')} Add &amp; Publish Video(s)</button>
+          <button type="submit" class="btn btn-primary" id="yt-publish-btn">${iconSpan('video')} ${escapeHTML(tr('publish_btn', 'Publish'))}</button>
         </div>
       </form>
     </div>
@@ -2010,19 +2012,20 @@ function renderChandaVideos(root) {
     <div class="card">
       <div class="section-header" style="margin-bottom:14px;">
         <div>
-          <h3 class="section-title">Published Videos (${videos.length})</h3>
-          <p class="kpi-sub">Visible on <code>/</code> for KUSH ${escapeHTML(fest.name)} ${state.year}</p>
+          <h3 class="section-title">${escapeHTML(tr('published_videos', 'Published Videos'))} (${videos.length})</h3>
+          <p class="kpi-sub">Visible on <code>/</code> for KUSH ${escapeHTML(festLabel)} ${state.year}</p>
         </div>
       </div>
 
       ${videos.length === 0 ? `
         <div style="text-align:center;padding:34px 16px;color:var(--ink-3);">
-          <p>No YouTube videos published yet for ${escapeHTML(fest.name)} ${state.year}.</p>
+          <p>No videos published yet for ${escapeHTML(festLabel)} ${state.year}.</p>
         </div>
       ` : `
         <div class="yt-saved-grid">
           ${videos.map((v, idx) => {
-            const watchUrl = v.url || `https://www.youtube.com/watch?v=${v.videoId}`;
+            const watchUrl = v.url || (v.platform === 'instagram' ? `https://www.instagram.com/reel/${v.videoId}/` : `https://www.youtube.com/watch?v=${v.videoId}`);
+            const platformName = v.platform === 'instagram' ? 'Instagram' : 'YouTube';
             return `
               <article class="yt-saved-card" data-vid-id="${escapeHTML(v.id)}">
                 <a
@@ -2030,22 +2033,10 @@ function renderChandaVideos(root) {
                   target="_blank"
                   rel="noopener noreferrer"
                   class="video-embed-wrap"
-                  style="display:block;"
-                  aria-label="Open ${escapeHTML(v.title || `Video ${idx + 1}`)} on YouTube"
+                  style="display:block;text-decoration:none;"
+                  aria-label="Open ${escapeHTML(v.title || `Video ${idx + 1}`)} on ${platformName}"
                 >
-                  <div class="video-thumb-btn">
-                    <img
-                      src="https://i.ytimg.com/vi/${escapeHTML(v.videoId)}/hqdefault.jpg"
-                      alt="${escapeHTML(v.title || `KUSH Video ${idx + 1}`)}"
-                      class="video-thumb-img"
-                      loading="lazy"
-                    />
-                    <div class="video-thumb-scrim">
-                      <span class="video-play-pill">
-                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>
-                      </span>
-                    </div>
-                  </div>
+                  ${renderVideoThumbHTML(v, idx)}
                 </a>
                 <div class="yt-saved-body">
                   <div style="display:flex;gap:6px;align-items:center;">
@@ -2092,14 +2083,14 @@ function renderChandaVideos(root) {
       showToast(msg);
       renderChandaVideos(root);
     } catch (err) {
-      showToast(err.message || 'Please paste valid YouTube links');
+      showToast(err.message || 'Please paste valid YouTube or Instagram links');
     }
   });
 
   document.getElementById('yt-clear-all-btn')?.addEventListener('click', () => {
     clearPublicVideo(state.year, state.festivalId);
     pushPublicVideoToCloud(state.year, [], state.festivalId);
-    showToast('Removed all YouTube videos from main page');
+    showToast('Removed all videos from main page');
     renderChandaVideos(root);
   });
 
@@ -4032,21 +4023,21 @@ function openProfileModal() {
 
 function openPublicVideoModal() {
   const existing = getPublicVideos(state.year, state.festivalId);
-  openModal('Main Page YouTube Videos', `
+  openModal('Main Page Videos', `
     <p class="kpi-sub" style="margin-bottom:12px;">
-      Paste one or multiple YouTube video or livestream links below (one per line, space, or comma separated) to publish them on <code>/</code> for <strong>${escapeHTML(getActiveFestival().name)}</strong>.
+      Paste one or multiple YouTube or Instagram video links below (one per line, space, or comma separated) to publish them on <code>/</code> for <strong>${escapeHTML(getActiveFestival().name)}</strong>.
     </p>
     <form id="public-video-form" style="display:flex;flex-direction:column;gap:12px;">
       <div class="form-group">
-        <label>YouTube Video Link(s) *</label>
-        <textarea name="url" id="yt-url-input" class="form-control" rows="3" placeholder="https://www.youtube.com/watch?v=...&#10;https://youtu.be/..." required autofocus></textarea>
+        <label>Video Link(s) (YouTube / Instagram) *</label>
+        <textarea name="url" id="yt-url-input" class="form-control" rows="3" placeholder="https://www.youtube.com/watch?v=...&#10;https://youtu.be/...&#10;https://www.instagram.com/reel/..." required autofocus></textarea>
       </div>
       <div class="form-group">
         <label>Video Title / Caption (Optional)</label>
         <input type="text" name="title" class="form-control" placeholder="e.g. KUSH ${escapeHTML(getActiveFestival().name)} Live" />
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="submit" class="btn btn-primary" style="flex:1;">${iconSpan('video')} Add &amp; Publish to Main Page</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;">${iconSpan('video')} ${escapeHTML(tr('publish_btn', 'Publish'))}</button>
         ${existing.length > 0 ? `<button type="button" class="btn btn-ghost" id="btn-remove-yt">Clear All (${existing.length})</button>` : ''}
       </div>
     </form>
@@ -4069,7 +4060,7 @@ function openPublicVideoModal() {
       closeModal();
       showToast(`Published ${res.addedCount || res.videos.length} video(s) on main page (/)`);
     } catch (err) {
-      showToast(err.message || 'Please paste valid YouTube links');
+      showToast(err.message || 'Please paste valid YouTube or Instagram links');
     }
   });
 
@@ -4077,7 +4068,7 @@ function openPublicVideoModal() {
     clearPublicVideo(state.year, state.festivalId);
     pushPublicVideoToCloud(state.year, [], state.festivalId);
     closeModal();
-    showToast('All YouTube videos removed from main page');
+    showToast('All videos removed from main page');
   });
 }
 

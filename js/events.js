@@ -37,6 +37,53 @@ export function parseYouTubeVideoId(rawUrl) {
   }
 }
 
+export function parseInstagramUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return null;
+  try {
+    const u = new URL(s.startsWith('http') ? s : `https://${s}`);
+    const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    if (!['instagram.com', 'm.instagram.com', 'instagr.am'].includes(host)) return null;
+    const parts = u.pathname.replace(/^\/+/, '').split('/').filter(Boolean);
+    let idx = 0;
+    if (parts[0] === 'share' && parts.length >= 3) idx = 1;
+    else if (parts.length >= 3 && !['reel', 'reels', 'p', 'tv'].includes(parts[0]) && ['reel', 'reels', 'p', 'tv'].includes(parts[1])) {
+      idx = 1;
+    }
+    const rawKind = (parts[idx] || '').toLowerCase();
+    const shortcode = parts[idx + 1] || '';
+    if (!['reel', 'reels', 'p', 'tv'].includes(rawKind)) return null;
+    if (!/^[A-Za-z0-9_-]{5,30}$/.test(shortcode)) return null;
+    const kind = rawKind === 'reels' ? 'reel' : rawKind;
+    return {
+      platform: 'instagram',
+      kind,
+      videoId: shortcode,
+      key: `ig:${shortcode}`,
+      url: `https://www.instagram.com/${kind}/${shortcode}/`
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function parseVideoLink(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return null;
+  const ig = parseInstagramUrl(s);
+  if (ig) return ig;
+  const ytId = parseYouTubeVideoId(s);
+  if (!ytId) return null;
+  const url = s.startsWith('http') ? s : `https://www.youtube.com/watch?v=${ytId}`;
+  return {
+    platform: 'youtube',
+    kind: 'video',
+    videoId: ytId,
+    key: `yt:${ytId}`,
+    url
+  };
+}
+
 export function parseMultipleYouTubeUrls(rawText) {
   const tokens = String(rawText || '')
     .split(/[\s,;]+/)
@@ -44,21 +91,57 @@ export function parseMultipleYouTubeUrls(rawText) {
     .filter(Boolean);
   const valid = [];
   const invalid = [];
-  const seenIds = new Set();
+  const seenKeys = new Set();
   for (const token of tokens) {
-    const videoId = parseYouTubeVideoId(token);
-    if (!videoId) {
+    const parsed = parseVideoLink(token);
+    if (!parsed) {
       invalid.push(token);
       continue;
     }
-    if (seenIds.has(videoId)) continue;
-    seenIds.add(videoId);
-    const url = token.startsWith('http')
-      ? token
-      : `https://www.youtube.com/watch?v=${videoId}`;
-    valid.push({ url, videoId });
+    if (seenKeys.has(parsed.key)) continue;
+    seenKeys.add(parsed.key);
+    valid.push(parsed);
   }
   return { valid, invalid };
+}
+
+export const parseMultipleVideoUrls = parseMultipleYouTubeUrls;
+
+export function renderVideoThumbHTML(video, idx = 0) {
+  const titleText = video?.title || `Video ${idx + 1}`;
+  if (video?.platform === 'instagram') {
+    const typeLabel = video.kind === 'p' ? 'Instagram Post' : video.kind === 'tv' ? 'Instagram Video' : 'Instagram Reel';
+    return `
+      <div class="video-thumb-btn is-instagram">
+        <div class="video-ig-card">
+          <span class="video-ig-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+          </span>
+          <span class="video-ig-badge">${escapeHTML(typeLabel)}</span>
+          <span class="video-ig-sub">@kush9__ • Tap to open</span>
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div class="video-thumb-btn">
+      <img
+        src="https://i.ytimg.com/vi/${escapeHTML(video?.videoId || '')}/hqdefault.jpg"
+        alt="${escapeHTML(titleText)}"
+        class="video-thumb-img"
+        loading="lazy"
+      />
+      <div class="video-thumb-scrim">
+        <span class="video-play-pill">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>
+        </span>
+      </div>
+    </div>
+  `;
 }
 
 function videoKey(year, festivalId = 'ganesh') {
@@ -69,14 +152,19 @@ function videoKey(year, festivalId = 'ganesh') {
 
 function normalizeVideoRecord(item, year, festivalId = 'ganesh') {
   if (!item || typeof item !== 'object') return null;
-  const videoId = parseYouTubeVideoId(item.videoId || item.url);
-  if (!videoId) return null;
+  const parsed = item.platform === 'instagram'
+    ? (parseInstagramUrl(item.url) || (item.videoId ? { platform: 'instagram', kind: item.kind || 'reel', videoId: String(item.videoId), key: `ig:${item.videoId}`, url: String(item.url || `https://www.instagram.com/reel/${item.videoId}/`) } : null))
+    : parseVideoLink(item.url || item.videoId);
+  if (!parsed) return null;
   return {
-    id: String(item.id || videoId),
+    id: String(item.id || parsed.videoId),
     year: Number(item.year || year) || 2026,
     festivalId: String(item.festivalId || festivalId || 'ganesh'),
-    url: String(item.url || `https://www.youtube.com/watch?v=${videoId}`).trim(),
-    videoId,
+    platform: parsed.platform,
+    kind: parsed.kind || item.kind || 'video',
+    dedupeKey: parsed.key,
+    url: String(item.url || parsed.url).trim(),
+    videoId: parsed.videoId,
     title: String(item.title || '').trim(),
     updatedBy: String(item.updatedBy || 'Collector').trim(),
     updatedAt: String(item.updatedAt || new Date().toISOString())
@@ -102,8 +190,8 @@ export function getPublicVideos(year, festivalId = 'ganesh') {
   const out = [];
   for (const item of rawList) {
     const norm = normalizeVideoRecord(item, year, festivalId);
-    if (!norm || seen.has(norm.videoId)) continue;
-    seen.add(norm.videoId);
+    if (!norm || seen.has(norm.dedupeKey)) continue;
+    seen.add(norm.dedupeKey);
     out.push(norm);
   }
   return out;
@@ -117,8 +205,8 @@ export function savePublicVideos(year, list, festivalId = 'ganesh') {
   const normalized = [];
   for (const item of rawList) {
     const norm = normalizeVideoRecord(item, year, festivalId);
-    if (!norm || seen.has(norm.videoId)) continue;
-    seen.add(norm.videoId);
+    if (!norm || seen.has(norm.dedupeKey)) continue;
+    seen.add(norm.dedupeKey);
     normalized.push(norm);
   }
   if (normalized.length === 0) {
@@ -133,16 +221,16 @@ export function savePublicVideos(year, list, festivalId = 'ganesh') {
 export function addPublicVideos(year, rawText, title = '', updatedBy = 'Collector', festivalId = 'ganesh') {
   const { valid, invalid } = parseMultipleYouTubeUrls(rawText);
   if (valid.length === 0) {
-    throw new Error('Paste one or more valid YouTube video or live stream links.');
+    throw new Error('Paste one or more valid YouTube or Instagram video links.');
   }
   const existing = getPublicVideos(year, festivalId);
-  const byVideoId = new Map(existing.map((v) => [v.videoId, v]));
+  const byKey = new Map(existing.map((v) => [v.dedupeKey || `${v.platform === 'instagram' ? 'ig' : 'yt'}:${v.videoId}`, v]));
   const cleanTitle = String(title || '').trim();
   const newlyAdded = [];
   let skippedCount = 0;
 
   for (const item of valid) {
-    if (byVideoId.has(item.videoId)) {
+    if (byKey.has(item.key)) {
       skippedCount += 1;
       continue;
     }
@@ -150,6 +238,9 @@ export function addPublicVideos(year, rawText, title = '', updatedBy = 'Collecto
       id: generateUUID(),
       year: Number(year) || 2026,
       festivalId: String(festivalId || 'ganesh'),
+      platform: item.platform,
+      kind: item.kind,
+      dedupeKey: item.key,
       url: item.url,
       videoId: item.videoId,
       title: valid.length === 1 ? cleanTitle : (cleanTitle || ''),
@@ -173,12 +264,15 @@ export function updatePublicVideo(year, idOrVideoId, patch, festivalId = 'ganesh
   const next = existing.map((v) => {
     if (v.id !== idOrVideoId && v.videoId !== idOrVideoId) return v;
     const nextUrl = patch?.url ? String(patch.url).trim() : v.url;
-    const nextVideoId = patch?.url ? parseYouTubeVideoId(nextUrl) : v.videoId;
-    if (!nextVideoId) throw new Error('Enter a valid YouTube URL.');
+    const parsed = patch?.url ? parseVideoLink(nextUrl) : { platform: v.platform || 'youtube', kind: v.kind || 'video', videoId: v.videoId, key: v.dedupeKey || `${v.platform === 'instagram' ? 'ig' : 'yt'}:${v.videoId}`, url: v.url };
+    if (!parsed) throw new Error('Enter a valid YouTube or Instagram link.');
     return {
       ...v,
-      url: nextUrl,
-      videoId: nextVideoId,
+      platform: parsed.platform,
+      kind: parsed.kind,
+      dedupeKey: parsed.key,
+      url: parsed.url || nextUrl,
+      videoId: parsed.videoId,
       title: patch?.title !== undefined ? String(patch.title).trim() : v.title,
       updatedBy: patch?.updatedBy || v.updatedBy,
       updatedAt: new Date().toISOString()
@@ -199,10 +293,10 @@ export function getPublicVideo(year, festivalId = 'ganesh') {
 
 export function savePublicVideo(year, payload, festivalId = 'ganesh') {
   if (!payload) return savePublicVideos(year, [], festivalId), null;
-  const videoId = parseYouTubeVideoId(payload.url || payload.videoId);
-  if (!videoId) throw new Error('Enter a valid YouTube video or live stream URL.');
-  const existing = getPublicVideos(year, festivalId).filter((v) => v.videoId !== videoId);
-  const rec = normalizeVideoRecord({ ...payload, id: payload.id || generateUUID(), videoId }, year, festivalId);
+  const parsed = parseVideoLink(payload.url || payload.videoId);
+  if (!parsed) throw new Error('Enter a valid YouTube or Instagram link.');
+  const existing = getPublicVideos(year, festivalId).filter((v) => v.dedupeKey !== parsed.key);
+  const rec = normalizeVideoRecord({ ...payload, id: payload.id || generateUUID(), platform: parsed.platform, kind: parsed.kind, videoId: parsed.videoId, url: parsed.url }, year, festivalId);
   savePublicVideos(year, [rec, ...existing], festivalId);
   return rec;
 }

@@ -21,7 +21,8 @@ import {
   saveHeroSlides,
   formatEventDateParts,
   categoryBadgeClass,
-  buildMonthGridHTML
+  buildMonthGridHTML,
+  renderVideoThumbHTML
 } from './events.js';
 import {
   consumeSyncLinkParam,
@@ -160,40 +161,30 @@ function render() {
         <div class="video-sec-head">
           <div>
             <h3 class="section-title">${iconSpan('video')} ${escapeHTML(festLabel)} ${escapeHTML(tr('festival_videos', 'Videos'))}</h3>
-            <p class="kpi-sub">${escapeHTML(tr('tap_watch_yt', 'Shared by KUSH Team • Tap any video to watch on YouTube'))}</p>
+            <p class="kpi-sub">${escapeHTML(tr('tap_watch_yt', 'Shared by KUSH Team • Tap any card to watch on YouTube / Instagram'))}</p>
           </div>
-          <span class="badge badge-brand">${videos.length === 1 ? 'YouTube' : `${videos.length} ${escapeHTML(tr('videos_word', 'Videos'))}`}</span>
+          <span class="badge badge-brand">${videos.length === 1 ? (videos[0].platform === 'instagram' ? 'Instagram' : 'YouTube') : `${videos.length} ${escapeHTML(tr('videos_word', 'Videos'))}`}</span>
         </div>
         <div class="video-gallery-grid ${videos.length > 1 ? 'multi' : ''}">
           ${videos.map((v, idx) => {
-            const watchUrl = v.url || `https://www.youtube.com/watch?v=${v.videoId}`;
-            const titleText = v.title || `Festival Video ${idx + 1}`;
+            const isIg = v.platform === 'instagram';
+            const watchUrl = v.url || (isIg ? `https://www.instagram.com/reel/${v.videoId}/` : `https://www.youtube.com/watch?v=${v.videoId}`);
+            const platformName = isIg ? 'Instagram' : 'YouTube';
+            const titleText = v.title || (isIg ? `KUSH ${platformName} ${idx + 1}` : `Festival Video ${idx + 1}`);
             return `
               <a
                 class="video-card-item video-card-link"
                 href="${escapeHTML(watchUrl)}"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Watch ${escapeHTML(titleText)} on YouTube"
+                aria-label="Watch ${escapeHTML(titleText)} on ${platformName}"
               >
                 <div class="video-embed-wrap">
-                  <div class="video-thumb-btn">
-                    <img
-                      src="https://i.ytimg.com/vi/${escapeHTML(v.videoId)}/hqdefault.jpg"
-                      alt="${escapeHTML(titleText)}"
-                      class="video-thumb-img"
-                      loading="lazy"
-                    />
-                    <div class="video-thumb-scrim">
-                      <span class="video-play-pill">
-                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>
-                      </span>
-                    </div>
-                  </div>
+                  ${renderVideoThumbHTML(v, idx)}
                 </div>
                 <div class="video-item-footer">
                   <div class="video-item-title">${escapeHTML(titleText)}</div>
-                  <span class="video-watch-chip">${escapeHTML(tr('watch_yt_chip', 'Watch ↗'))}</span>
+                  <span class="video-watch-chip ${isIg ? 'is-instagram' : ''}">${escapeHTML(tr('watch_yt_chip', 'Watch ↗'))}</span>
                 </div>
               </a>
             `;
