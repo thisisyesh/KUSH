@@ -22,10 +22,7 @@
       <div class="topbar-left">
         <div class="public-brand">
           <img src="./assets/ganesha-icon.png?v=22" alt="KUSH" class="mobile-logo" />
-          <div>
-            <div class="brand-title">KUSH</div>
-            <div class="brand-sub">Events Calendar</div>
-          </div>
+          <div class="brand-title">KUSH</div>
         </div>
       </div>
 
@@ -88,9 +85,9 @@
     if ('serviceWorker' in navigator) {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '63') return;
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '64') return;
         reloading = true;
-        sessionStorage.setItem('kush_sw_reloaded', '63');
+        sessionStorage.setItem('kush_sw_reloaded', '64');
         window.location.reload();
       });
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});

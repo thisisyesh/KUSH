@@ -96,9 +96,6 @@ function render() {
   applyFestivalTheme(fest);
   document.title = `KUSH — ${festLabel} ${tr('events_calendar', 'Events Calendar')}`;
 
-  const subEl = document.querySelector('.public-brand .brand-sub');
-  if (subEl) subEl.textContent = festLabel;
-
   const allEvents = getEvents(state.year, fest.id);
   const filtered = allEvents.filter((e) => {
     if (state.category !== 'all' && e.category !== state.category) return false;

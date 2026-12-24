@@ -688,12 +688,7 @@ tr.highlight-row td { background: #fef3c7 !important; }
   gap: 10px;
   min-width: 0;
 }
-.public-shell .public-brand > div { min-width: 0; }
-.public-shell .brand-sub {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+.public-shell .brand-title { font-size: 1.15rem; color: var(--brand); line-height: 1; }
 .public-shell .topbar-right { gap: 8px; flex-shrink: 0; }
 .public-shell .year-select {
   height: 34px;
@@ -712,7 +707,6 @@ tr.highlight-row td { background: #fef3c7 !important; }
   font-family: var(--font-sacred);
   letter-spacing: 0.01em;
 }
-.public-shell .brand-title { font-size: 1.08rem; color: var(--brand); }
 .public-shell .card {
   background: linear-gradient(180deg, #fffefb 0%, #fffcf6 100%);
   border: 1px solid color-mix(in srgb, var(--amber) 26%, var(--border));
@@ -1653,8 +1647,7 @@ tr.highlight-row td { background: #fef3c7 !important; }
   .public-shell .topbar-right { flex: 0 0 auto; flex-wrap: nowrap; gap: 4px; }
   .public-shell .public-brand { gap: 7px; }
   .public-shell .mobile-logo { width: 28px; height: 28px; }
-  .public-shell .brand-title { font-size: 0.96rem; line-height: 1; }
-  .public-shell .brand-sub { display: none; }
+  .public-shell .brand-title { font-size: 0.98rem; line-height: 1; }
   .public-shell .year-select { height: 28px; padding: 0 7px; font-size: 0.72rem; }
   .sacred-mantra-text { font-size: 0.82rem; }
   .sacred-samithi-title { font-size: 0.8rem; letter-spacing: 0.08em; }
