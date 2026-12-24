@@ -8,7 +8,6 @@ import {
   MEMBER_TIERS,
   ENTRY_TYPES,
   ENTRY_TYPE_LABELS,
-  SUPABASE_SQL_SNIPPET,
   formatINR,
   todayISO,
   formatDateTime,
@@ -37,12 +36,8 @@ import {
   mergeExternalEntries
 } from './db.js';
 import {
-  getSupabaseConfig,
-  saveSupabaseConfig,
-  clearSupabaseConfig,
   isSupabaseConfigured,
   consumeSyncLinkParam,
-  buildTeamSyncLink,
   pushEventsToCloud,
   pullEventsFromCloud,
   pushPublicVideoToCloud,
@@ -291,7 +286,6 @@ function buildNav() {
       { id: 'consolidate', label: 'Excel', full: 'Excel & Backups', icon: 'upload' },
       { id: 'calendar', label: 'Events', full: 'Events Calendar', icon: 'calendar' },
       { id: 'slides', label: 'Slides', full: 'Home Slideshow', icon: 'image' },
-      { id: 'cloud', label: 'Cloud', full: 'Cloud Sync', icon: 'sync' },
       { id: 'audit', label: 'Audit', full: 'Audit Trail', icon: 'shield' }
     ];
 
@@ -2960,8 +2954,8 @@ function renderAdminTab(root) {
   else if (state.adminSubTab === 'consolidate') renderAdminConsolidator(subRoot);
   else if (state.adminSubTab === 'calendar') renderAdminCalendar(subRoot);
   else if (state.adminSubTab === 'slides') renderSlidesManager(subRoot, { includePageHeader: false });
-  else if (state.adminSubTab === 'cloud') renderAdminCloud(subRoot);
   else if (state.adminSubTab === 'audit') renderAdminAudit(subRoot);
+  else renderDashboard(subRoot, true);
 }
 
 function openAdminEventModal(existing = null, onSaved = null) {
@@ -3711,131 +3705,6 @@ async function handleConsolidateFiles(files, subRoot) {
   } catch (err) {
     showToast(`Error reading Excel: ${err.message}`);
   }
-}
-
-function renderAdminCloud(subRoot) {
-  const supa = getSupabaseConfig();
-  const lastSync = localStorage.getItem('kush_last_sync');
-
-  subRoot.innerHTML = `
-    <div class="grid-2" style="margin-bottom:0;">
-      <div class="card">
-        <h3 class="section-title" style="margin-bottom:6px;">Supabase Cloud Sync (Free Tier)</h3>
-        <p class="kpi-sub" style="margin-bottom:12px;">
-          Connect all 10 members' phones to one shared Supabase database. Last sync: <strong>${lastSync ? escapeHTML(formatDateTime(lastSync)) : 'Never'}</strong>.
-        </p>
-        ${state.lastSyncError ? `<p class="kpi-sub text-red" style="margin-bottom:10px;">Last error: ${escapeHTML(state.lastSyncError)}</p>` : ''}
-        <form id="supa-form" style="display:flex; flex-direction:column; gap:10px;">
-          <div class="form-group">
-            <label>Supabase Project URL</label>
-            <input type="url" name="url" class="form-control" placeholder="https://xxxx.supabase.co" value="${escapeHTML(supa.url)}" />
-          </div>
-          <div class="form-group">
-            <label>Supabase Anon Public Key</label>
-            <input type="password" name="key" class="form-control" placeholder="eyJhbGciOi..." value="${escapeHTML(supa.anonKey)}" />
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="submit" class="btn btn-primary btn-sm">${iconSpan('sync')} Save &amp; Sync Now</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="test-supa-btn">Test Connection</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="clear-supa-btn">Disconnect</button>
-          </div>
-        </form>
-      </div>
-
-      <div class="card">
-        <div class="section-header">
-          <div>
-            <h3 class="section-title">Admin Password</h3>
-            <p class="kpi-sub">Update the password required to open <code>/admin</code>.</p>
-          </div>
-          <button type="button" class="btn btn-secondary btn-sm" id="cloud-change-pwd-btn">${iconSpan('lock')} Change Password</button>
-        </div>
-        <div class="section-header" style="margin-top:8px;">
-          <div>
-            <h3 class="section-title">Share Cloud Sync Link</h3>
-            <p class="kpi-sub">One-tap link configures Supabase sync on collectors' phones or public calendar.</p>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-secondary btn-sm" id="copy-chanda-sync-btn">${iconSpan('copy')} Copy /chanda Sync Link</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="copy-public-sync-btn">${iconSpan('copy')} Copy / Sync Link</button>
-          </div>
-        </div>
-        <div class="section-header" style="margin-top:8px;">
-          <div>
-            <h3 class="section-title">1-Time Supabase SQL Schema</h3>
-            <p class="kpi-sub">Paste into Supabase Dashboard → SQL Editor to enforce append-only (no-delete) RLS</p>
-          </div>
-          <button class="btn btn-secondary btn-sm" id="copy-sql-btn">${iconSpan('copy')} Copy SQL</button>
-        </div>
-        <div class="sql-box">${escapeHTML(SUPABASE_SQL_SNIPPET)}</div>
-      </div>
-    </div>
-  `;
-
-  document.getElementById('supa-form').addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const fd = new FormData(ev.target);
-    saveSupabaseConfig(fd.get('url'), fd.get('key'));
-    showToast('Supabase config saved — syncing…');
-    await runSync(false);
-    renderAdminCloud(subRoot);
-  });
-
-  document.getElementById('test-supa-btn').addEventListener('click', async () => {
-    const fd = new FormData(document.getElementById('supa-form'));
-    const url = String(fd.get('url') || '').trim();
-    const key = String(fd.get('key') || '').trim();
-    if (!url || !key) {
-      showToast('Enter URL and Anon Key first');
-      return;
-    }
-    try {
-      const client = window.supabase.createClient(url, key, { auth: { persistSession: false } });
-      const [r1, r2] = await Promise.all([
-        client.from('ledger_entries').select('id', { count: 'exact' }).limit(1),
-        client.from('festival_events').select('year').limit(1)
-      ]);
-      if (r1.error) throw r1.error;
-      if (r2.error) throw r2.error;
-      showToast(`Connected! Ledger (${r1.count ?? 0} entries) & Events synced.`);
-    } catch (err) {
-      const detail = err?.message || err?.hint || err?.code || 'Check Supabase SQL GRANT & RLS policies';
-      showToast(`Connection failed: ${detail}`);
-    }
-  });
-
-  document.getElementById('clear-supa-btn').addEventListener('click', async () => {
-    clearSupabaseConfig();
-    state.lastSyncError = '';
-    await updateSyncStatusUI();
-    showToast('Supabase disconnected');
-    renderAdminCloud(subRoot);
-  });
-
-  document.getElementById('cloud-change-pwd-btn').addEventListener('click', openChangePasswordModal);
-  const copyLink = async (targetPath, label) => {
-    const link = buildTeamSyncLink(new URL(targetPath, APP_ROOT).href);
-    if (!link) {
-      showToast('Save your Supabase URL & Anon Key first');
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(link);
-      showToast(`${label} sync link copied`);
-    } catch {
-      showToast('Could not copy link');
-    }
-  };
-  document.getElementById('copy-chanda-sync-btn').addEventListener('click', () => copyLink('chanda/', 'Collector (/chanda)'));
-  document.getElementById('copy-public-sync-btn').addEventListener('click', () => copyLink('', 'Public Calendar (/)'));
-  document.getElementById('copy-sql-btn').addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(SUPABASE_SQL_SNIPPET);
-      showToast('SQL schema copied');
-    } catch {
-      showToast('Select and copy the SQL manually');
-    }
-  });
 }
 
 function renderAdminAudit(subRoot) {
