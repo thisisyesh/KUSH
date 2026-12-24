@@ -1125,6 +1125,15 @@ tr.highlight-row td { background: #fef3c7 !important; }
 }
 .install-banner-close:hover { background: var(--bg-subtle); color: var(--ink); }
 
+.app-install-slot:empty { display: none; }
+.app-install-slot {
+  max-width: 1140px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 18px 28px 0;
+}
+.app-install-slot .install-banner-card { margin-bottom: 0; }
+
 /* Multi-Festival Cards & Theme Swatches */
 .festival-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; }
 .festival-card { border: 1px solid var(--border); border-radius: 14px; padding: 16px; background: var(--surface-muted); display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; }
@@ -1317,6 +1326,7 @@ tr.highlight-row td { background: #fef3c7 !important; }
   .mobile-nav { display: flex; }
   .mobile-quick-pill { display: inline-flex; }
   .topbar { padding: 10px 14px; }
+  .app-install-slot { padding: 14px 14px 0; }
   .content { padding: 14px 14px 116px; }
   .treasury-hero { grid-template-columns: 1fr; }
   .treasury-art { display: none; }

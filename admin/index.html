@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>KUSH — Admin Command Center</title>
-  <link rel="manifest" href="../manifest.json" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="../assets/ganesha-icon.png?v=22" />
   <link rel="apple-touch-icon" href="../assets/ganesha-icon.png?v=22" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -47,12 +47,27 @@
         </div>
 
         <div class="topbar-right">
+          <button
+            type="button"
+            id="app-install-header-btn"
+            class="social-header-btn social-install hidden"
+            aria-label="Add KUSH Admin shortcut to Home Screen"
+            title="Install Admin App"
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span class="social-label">Install</span>
+          </button>
           <button class="btn btn-secondary btn-sm desktop-only" id="btn-quick-transfer">⇄ Handover</button>
           <button class="btn btn-primary btn-sm desktop-only" id="btn-quick-chanda">+ New Chanda</button>
           <button class="btn btn-secondary btn-sm desktop-only" id="btn-quick-expense">+ Expense</button>
         </div>
       </header>
 
+      <div id="app-install-slot" class="app-install-slot no-print"></div>
       <main class="content" id="main-content"></main>
     </div>
 
@@ -76,9 +91,9 @@
     if ('serviceWorker' in navigator) {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '47') return;
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '48') return;
         reloading = true;
-        sessionStorage.setItem('kush_sw_reloaded', '47');
+        sessionStorage.setItem('kush_sw_reloaded', '48');
         window.location.reload();
       });
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});

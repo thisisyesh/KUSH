@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "scope": "./",
+  "name": "KUSH — Chanda Collector",
+  "short_name": "KUSH Chanda",
+  "description": "Offline-first Chanda collection, receipt sharing, event updates & slideshow uploads for KUSH.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FAF6F0",
+  "theme_color": "#991B1B",
+  "icons": [
+    {
+      "src": "../assets/ganesha-icon.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../assets/ganesha-icon.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -28,6 +28,7 @@ import {
   saveYearConfig
 } from './constants.js';
 import { ICONS } from './icons.js';
+import { createInstallController } from './install.js';
 import {
   appendEntry,
   getAllEntries,
@@ -4080,6 +4081,16 @@ document.getElementById('mobile-quick-pill')?.addEventListener('click', () => {
 });
 
 (async function init() {
+  createInstallController({
+    storageKey: isAdminRoute ? 'kush_install_dismissed_admin' : 'kush_install_dismissed_chanda',
+    appRoot: APP_ROOT,
+    headerBtnId: 'app-install-header-btn',
+    slotEl: document.getElementById('app-install-slot'),
+    title: isAdminRoute ? 'Install KUSH Admin App' : 'Install KUSH Chanda App',
+    subtitle: isAdminRoute
+      ? 'Add Admin Command Center shortcut to your home screen'
+      : 'Add Chanda Collector shortcut for fast offline receipts & uploads'
+  });
   const gotSyncLink = consumeSyncLinkParam();
   applyFestivalTheme(getActiveFestival());
   buildNav();
