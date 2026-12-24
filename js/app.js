@@ -4066,12 +4066,10 @@ function openCollectorQuickMenu() {
     <div style="display:flex;flex-direction:column;gap:10px;">
       <button class="btn btn-primary full-width" id="cq-chanda">${iconSpan('chanda')} New Chanda Collection</button>
       <button class="btn btn-secondary full-width" id="cq-expense">${iconSpan('expense')} Add Expense</button>
-      <button class="btn btn-ghost full-width" id="cq-video">${iconSpan('video')} YouTube Videos</button>
     </div>
   `);
   document.getElementById('cq-chanda').onclick = () => { closeModal(); openChandaDrawer(); };
   document.getElementById('cq-expense').onclick = () => { closeModal(); openExpenseDrawer(); };
-  document.getElementById('cq-video').onclick = () => { closeModal(); switchTab('videos'); };
 }
 
 function openMobileQuickMenu() {

@@ -1305,7 +1305,9 @@ tr.highlight-row td { background: #fef3c7 !important; }
   display: none;
   position: fixed;
   bottom: calc(68px + env(safe-area-inset-bottom));
-  right: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
   z-index: 45;
   background: var(--brand);
   color: #fff;
