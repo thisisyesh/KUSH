@@ -70,6 +70,7 @@
       </header>
 
       <div id="app-install-slot" class="app-install-slot no-print"></div>
+      <div id="app-sacred-slot" class="app-sacred-slot no-print"></div>
       <main class="content" id="main-content"></main>
     </div>
 
@@ -93,9 +94,9 @@
     if ('serviceWorker' in navigator) {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '61') return;
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '62') return;
         reloading = true;
-        sessionStorage.setItem('kush_sw_reloaded', '61');
+        sessionStorage.setItem('kush_sw_reloaded', '62');
         window.location.reload();
       });
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});

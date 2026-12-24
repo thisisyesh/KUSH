@@ -1,5 +1,5 @@
 // KUSH — Multi-Festival Registry & Dynamic Theme Engine
-import { generateUUID } from './constants.js';
+import { generateUUID, escapeHTML } from './constants.js';
 
 const FESTIVALS_KEY = 'kush_festivals_v1';
 const ACTIVE_FESTIVAL_KEY = 'kush_active_festival_v1';
@@ -234,4 +234,36 @@ export function applyFestivalTheme(festival) {
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute('content', theme.bg);
   return theme;
+}
+
+const MANTRA_TELUGU_MAP = {
+  'om sri ganeshaya namaha': 'ఓం శ్రీ గణేశాయ నమః',
+  'om sri gangamma thalli namaha': 'ఓం శ్రీ గంగమ్మ తల్లి నమః',
+  'om sri matre namaha': 'ఓం శ్రీ మాత్రే నమః',
+  'jai sri ram': 'జై శ్రీ రామ్',
+  'subham bhuyat': 'శుభం భూయాత్'
+};
+
+export function getTeluguMantra(festival) {
+  const fest = festival || getActiveFestival();
+  const raw = String(fest?.mantra || 'Om Sri Ganeshaya Namaha').trim();
+  if (/[\u0C00-\u0C7F]/.test(raw)) return raw;
+  const mapped = MANTRA_TELUGU_MAP[raw.toLowerCase()];
+  if (mapped) return mapped;
+  return MANTRA_TELUGU_MAP['om sri ganeshaya namaha'];
+}
+
+export function renderSacredHeaderHTML(festival) {
+  const mantraTe = getTeluguMantra(festival);
+  return `
+    <div class="sacred-mantra-lintel" aria-label="Auspicious Invocation">
+      <div class="sacred-mantra-row">
+        <span class="sacred-rule"></span>
+        <span class="sacred-mantra-text" lang="te">ॐ • ${escapeHTML(mantraTe)} • ॐ</span>
+        <span class="sacred-rule"></span>
+      </div>
+      <div class="sacred-samithi-title">KUMMARATHOPU USTAVA SAMITHI HUNGAMA</div>
+      <div class="sacred-samithi-ornament" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+    </div>
+  `;
 }

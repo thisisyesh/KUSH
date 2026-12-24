@@ -8,7 +8,8 @@ import {
   getActiveFestival,
   saveFestivals,
   setActiveFestival,
-  applyFestivalTheme
+  applyFestivalTheme,
+  renderSacredHeaderHTML
 } from './festivals.js';
 import {
   EVENT_CATEGORIES,
@@ -126,11 +127,7 @@ function render() {
   root.innerHTML = `
     ${installCtl.renderBannerHTML()}
 
-    <div class="sacred-mantra-lintel" aria-label="Auspicious Invocation">
-      <span class="sacred-rule"></span>
-      <span class="sacred-mantra-text">ॐ • ${escapeHTML(fest.mantra)} • ॐ</span>
-      <span class="sacred-rule"></span>
-    </div>
+    ${renderSacredHeaderHTML(fest)}
 
     <section class="hero-slideshow-card" id="hero-slideshow" aria-label="Festival Photo Slideshow">
       <div class="hero-slideshow-viewport">

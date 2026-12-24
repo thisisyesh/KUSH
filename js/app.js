@@ -60,7 +60,8 @@ import {
   upsertFestival,
   deleteFestival,
   resolveFestivalTheme,
-  applyFestivalTheme
+  applyFestivalTheme,
+  renderSacredHeaderHTML
 } from './festivals.js';
 import { exportLedgerToExcel, parseMemberExcelFiles } from './excel.js';
 import {
@@ -1347,7 +1348,14 @@ function renderDailyTimelineSVG(entries) {
 // ============================================================================
 // TAB RENDERERS
 // ============================================================================
+function renderAppSacredBanner() {
+  const slot = document.getElementById('app-sacred-slot');
+  if (!slot) return;
+  slot.innerHTML = renderSacredHeaderHTML(getActiveFestival());
+}
+
 function renderCurrentTab() {
+  renderAppSacredBanner();
   const root = document.getElementById('main-content');
   if (isAdminRoute) {
     renderAdminTab(root);
