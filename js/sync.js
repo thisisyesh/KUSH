@@ -223,6 +223,44 @@ export async function pullPublicVideoFromCloud(year, festivalId = 'ganesh') {
   return list[0] || null;
 }
 
+export async function pushHeroSlidesToCloud(year, slides, festivalId = 'ganesh') {
+  if (!navigator.onLine) return false;
+  const client = getClient();
+  if (!client) return false;
+  try {
+    const { error } = await client
+      .from('festival_events')
+      .upsert(
+        {
+          year: cloudRowKey(year, festivalId, 'slides'),
+          events: Array.isArray(slides) ? slides : [],
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: 'year' }
+      );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function pullHeroSlidesFromCloud(year, festivalId = 'ganesh') {
+  if (!navigator.onLine) return undefined;
+  const client = getClient();
+  if (!client) return undefined;
+  try {
+    const { data, error } = await client
+      .from('festival_events')
+      .select('events')
+      .eq('year', cloudRowKey(year, festivalId, 'slides'))
+      .maybeSingle();
+    if (error || !data || !Array.isArray(data.events)) return undefined;
+    return data.events;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function syncWithSupabase(year) {
   if (activeSyncPromise) return activeSyncPromise;
 

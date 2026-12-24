@@ -47,6 +47,8 @@ import {
   pullEventsFromCloud,
   pushPublicVideoToCloud,
   pullPublicVideosFromCloud,
+  pushHeroSlidesToCloud,
+  pullHeroSlidesFromCloud,
   pushFestivalConfigToCloud,
   pullFestivalConfigFromCloud,
   syncWithSupabase
@@ -79,6 +81,14 @@ import {
   clearPublicVideo,
   parseYouTubeVideoId,
   bindVideoPlayButtons,
+  getHeroSlides,
+  saveHeroSlides,
+  compressImageFileToDataUrl,
+  addHeroSlides,
+  updateHeroSlide,
+  moveHeroSlide,
+  deleteHeroSlide,
+  clearHeroSlides,
   formatEventDateParts,
   categoryBadgeClass,
   buildMonthGridHTML
@@ -281,6 +291,7 @@ function buildNav() {
       { id: 'settlements', label: 'Settle', full: 'Settlements & Roster', icon: 'members' },
       { id: 'consolidate', label: 'Excel', full: 'Excel & Backups', icon: 'upload' },
       { id: 'calendar', label: 'Events', full: 'Events Calendar', icon: 'calendar' },
+      { id: 'slides', label: 'Slides', full: 'Home Slideshow', icon: 'image' },
       { id: 'cloud', label: 'Cloud', full: 'Cloud Sync', icon: 'sync' },
       { id: 'audit', label: 'Audit', full: 'Audit Trail', icon: 'shield' }
     ];
@@ -319,10 +330,11 @@ function buildNav() {
   const items = [
     { id: 'chanda', label: 'Today', full: "Today's Collection", icon: 'chanda' },
     { id: 'calendar', label: 'Events', full: 'Manage Events', icon: 'calendar' },
-    { id: 'videos', label: 'Videos', full: 'YouTube Videos', icon: 'video' }
+    { id: 'videos', label: 'Videos', full: 'YouTube Videos', icon: 'video' },
+    { id: 'slides', label: 'Slides', full: 'Home Slideshow', icon: 'image' }
   ];
 
-  if (!['chanda', 'calendar', 'videos'].includes(state.tab)) {
+  if (!['chanda', 'calendar', 'videos', 'slides'].includes(state.tab)) {
     state.tab = 'chanda';
   }
 
@@ -1313,6 +1325,10 @@ function renderCurrentTab() {
     renderChandaVideos(root);
     return;
   }
+  if (state.tab === 'slides') {
+    renderSlidesManager(root, { includePageHeader: true });
+    return;
+  }
   renderChandaTab(root);
 }
 
@@ -2060,6 +2076,162 @@ function renderChandaVideos(root) {
   bindVideoPlayButtons(root);
 }
 
+/**
+ * Shared Home Page Slideshow Uploader & Manager for /chanda and /admin.
+ */
+function renderSlidesManager(root, { includePageHeader = false } = {}) {
+  const fest = getActiveFestival();
+  const slides = getHeroSlides(state.year, fest.id);
+
+  root.innerHTML = `
+    ${includePageHeader ? `
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">KUSH ${escapeHTML(fest.name)} ${state.year} — Home Slideshow</h1>
+          <p class="page-subtitle">Upload festival photos for the main page slideshow (<code>/</code>). You can select multiple photos at once.</p>
+        </div>
+        ${slides.length > 0 ? `<button type="button" class="btn btn-ghost btn-sm" id="slides-clear-all-btn">${iconSpan('trash')} Clear All (${slides.length})</button>` : ''}
+      </div>
+    ` : `
+      <div class="card" style="margin-bottom:16px;">
+        <div class="section-header" style="margin-bottom:0;">
+          <div>
+            <h3 class="section-title">Home Page Slideshow Manager (${slides.length})</h3>
+            <p class="kpi-sub">Upload multiple photos shown in the top slideshow banner on <code>/</code>.</p>
+          </div>
+          ${slides.length > 0 ? `<button type="button" class="btn btn-ghost btn-sm" id="slides-clear-all-btn">${iconSpan('trash')} Clear All (${slides.length})</button>` : ''}
+        </div>
+      </div>
+    `}
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="section-header" style="margin-bottom:12px;">
+        <div>
+          <h3 class="section-title">Upload Slideshow Photos</h3>
+          <p class="kpi-sub">Supports JPG, PNG, and WebP • Photos are optimized automatically for fast mobile loading.</p>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="form-group">
+          <label for="slide-batch-caption">Optional Caption for Uploaded Photos</label>
+          <input type="text" id="slide-batch-caption" class="form-control" placeholder="e.g. KUSH ${escapeHTML(fest.name)} ${state.year} Pandal Darshan" />
+        </div>
+        <label class="slide-upload-box" for="slides-file-input">
+          <input type="file" id="slides-file-input" accept="image/*" multiple style="display:none;" />
+          <span class="btn btn-primary btn-sm" style="pointer-events:none;">${iconSpan('upload')} Choose Photo(s) from Device</span>
+          <span class="kpi-sub" id="slides-upload-status">Select one or multiple photos to add to the slideshow</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-header" style="margin-bottom:14px;">
+        <div>
+          <h3 class="section-title">Published Slideshow Photos (${slides.length})</h3>
+          <p class="kpi-sub">${slides.length === 0 ? 'Default KUSH banner is shown on / until you upload photos.' : 'Auto-plays on the main page (/) with swipe & arrow controls.'}</p>
+        </div>
+      </div>
+
+      ${slides.length === 0 ? `
+        <div style="text-align:center;padding:32px 16px;color:var(--ink-3);">
+          <p>No custom slideshow photos uploaded yet for ${escapeHTML(fest.name)} ${state.year}.</p>
+        </div>
+      ` : `
+        <div class="yt-saved-grid">
+          ${slides.map((s, idx) => `
+            <article class="yt-saved-card" data-slide-id="${escapeHTML(s.id)}">
+              <div class="slide-preview-wrap">
+                <img src="${escapeHTML(s.dataUrl)}" alt="${escapeHTML(s.caption || `Slide ${idx + 1}`)}" />
+              </div>
+              <div class="yt-saved-body">
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input
+                    type="text"
+                    class="form-control slide-caption-input"
+                    data-id="${escapeHTML(s.id)}"
+                    value="${escapeHTML(s.caption || '')}"
+                    placeholder="Slide ${idx + 1} caption (optional)"
+                  />
+                  <button type="button" class="btn btn-secondary btn-sm btn-save-slide-cap" data-id="${escapeHTML(s.id)}">Save</button>
+                </div>
+                <div class="yt-saved-meta">
+                  <div style="display:flex;gap:4px;align-items:center;">
+                    <span class="badge badge-brand">#${idx + 1}</span>
+                    ${idx > 0 ? `<button type="button" class="btn btn-ghost btn-sm btn-move-slide" data-id="${escapeHTML(s.id)}" data-dir="-1" title="Move Earlier">‹</button>` : ''}
+                    ${idx < slides.length - 1 ? `<button type="button" class="btn btn-ghost btn-sm btn-move-slide" data-id="${escapeHTML(s.id)}" data-dir="1" title="Move Later">›</button>` : ''}
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm btn-del-slide" data-id="${escapeHTML(s.id)}">${iconSpan('trash')} Remove</button>
+                </div>
+              </div>
+            </article>
+          `).join('')}
+        </div>
+      `}
+    </div>
+  `;
+
+  const rerender = () => renderSlidesManager(root, { includePageHeader });
+
+  document.getElementById('slides-file-input')?.addEventListener('change', async (ev) => {
+    const files = Array.from(ev.target.files || []);
+    if (files.length === 0) return;
+    const statusEl = document.getElementById('slides-upload-status');
+    const batchCaption = document.getElementById('slide-batch-caption')?.value?.trim() || '';
+    if (statusEl) statusEl.textContent = `Optimizing ${files.length} photo(s)…`;
+    const uploadedBy = state.memberName || (isAdminRoute ? 'Admin' : 'Collector');
+    const newItems = [];
+    for (const file of files) {
+      try {
+        const dataUrl = await compressImageFileToDataUrl(file);
+        newItems.push({ dataUrl, caption: batchCaption, uploadedBy });
+      } catch (err) {
+        showToast(err.message || `Skipped ${file.name}`);
+      }
+    }
+    if (newItems.length > 0) {
+      const updated = addHeroSlides(state.year, newItems, state.festivalId);
+      pushHeroSlidesToCloud(state.year, updated, state.festivalId);
+      showToast(`Added ${newItems.length} photo${newItems.length === 1 ? '' : 's'} to main page slideshow (/)`);
+    }
+    rerender();
+  });
+
+  document.getElementById('slides-clear-all-btn')?.addEventListener('click', () => {
+    clearHeroSlides(state.year, state.festivalId);
+    pushHeroSlidesToCloud(state.year, [], state.festivalId);
+    showToast('Cleared custom slideshow photos');
+    rerender();
+  });
+
+  root.querySelectorAll('.btn-save-slide-cap').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const input = root.querySelector(`.slide-caption-input[data-id="${CSS.escape(id)}"]`);
+      const updated = updateHeroSlide(state.year, id, { caption: input?.value || '' }, state.festivalId);
+      pushHeroSlidesToCloud(state.year, updated, state.festivalId);
+      showToast('Slide caption updated');
+    });
+  });
+
+  root.querySelectorAll('.btn-move-slide').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const updated = moveHeroSlide(state.year, btn.dataset.id, Number(btn.dataset.dir), state.festivalId);
+      pushHeroSlidesToCloud(state.year, updated, state.festivalId);
+      rerender();
+    });
+  });
+
+  root.querySelectorAll('.btn-del-slide').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const remaining = deleteHeroSlide(state.year, btn.dataset.id, state.festivalId);
+      pushHeroSlidesToCloud(state.year, remaining, state.festivalId);
+      showToast('Slide removed from slideshow');
+      rerender();
+    });
+  });
+}
+
 function renderChandaVipHub() {
   const container = document.getElementById('chanda-register-body');
   if (!container) return;
@@ -2786,6 +2958,7 @@ function renderAdminTab(root) {
   else if (state.adminSubTab === 'settlements') renderAdminSettlements(subRoot);
   else if (state.adminSubTab === 'consolidate') renderAdminConsolidator(subRoot);
   else if (state.adminSubTab === 'calendar') renderAdminCalendar(subRoot);
+  else if (state.adminSubTab === 'slides') renderSlidesManager(subRoot, { includePageHeader: false });
   else if (state.adminSubTab === 'cloud') renderAdminCloud(subRoot);
   else if (state.adminSubTab === 'audit') renderAdminAudit(subRoot);
 }
@@ -4047,6 +4220,14 @@ document.getElementById('mobile-quick-pill')?.addEventListener('click', () => {
       if (remoteVideos !== undefined) {
         savePublicVideos(state.year, remoteVideos, state.festivalId);
         if (!isAdminRoute && state.tab === 'videos') {
+          renderCurrentTab();
+        }
+      }
+    });
+    pullHeroSlidesFromCloud(state.year, state.festivalId).then((remoteSlides) => {
+      if (remoteSlides !== undefined) {
+        saveHeroSlides(state.year, remoteSlides, state.festivalId);
+        if ((isAdminRoute && state.adminSubTab === 'slides') || (!isAdminRoute && state.tab === 'slides')) {
           renderCurrentTab();
         }
       }

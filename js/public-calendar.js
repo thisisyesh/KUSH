@@ -13,6 +13,8 @@ import {
   saveEvents,
   getPublicVideos,
   savePublicVideos,
+  getHeroSlides,
+  saveHeroSlides,
   formatEventDateParts,
   categoryBadgeClass,
   buildMonthGridHTML
@@ -21,7 +23,8 @@ import {
   consumeSyncLinkParam,
   pullFestivalConfigFromCloud,
   pullEventsFromCloud,
-  pullPublicVideosFromCloud
+  pullPublicVideosFromCloud,
+  pullHeroSlidesFromCloud
 } from './sync.js';
 
 const APP_ROOT = new URL('../', import.meta.url).href;
@@ -38,8 +41,10 @@ const state = {
   selectedDate: '',
   monthIndex: 8,
   activeVideoIndex: 0,
-  playingVideoId: ''
+  playingVideoId: '',
+  activeSlideIndex: 0
 };
+let slideAutoTimer = null;
 
 function closeCinemaVideoModal() {
   const ov = document.getElementById('video-cinema-overlay');
@@ -124,24 +129,51 @@ function render() {
   const activeTitle = activeVideo ? (activeVideo.title || `${fest.name} ${state.year} Video ${state.activeVideoIndex + 1}`) : '';
   const isPlayingActive = Boolean(activeVideo && state.playingVideoId === activeVideo.videoId);
 
+  const slides = getHeroSlides(state.year, fest.id);
+  const displaySlides = slides.length > 0
+    ? slides
+    : [{
+        id: 'default-kush-banner',
+        dataUrl: `${APP_ROOT}assets/ganesha-banner.png`,
+        caption: `KUSH ${fest.name} ${state.year}`
+      }];
+  if (state.activeSlideIndex >= displaySlides.length) state.activeSlideIndex = 0;
+  if (state.activeSlideIndex < 0) state.activeSlideIndex = 0;
+
+  if (slideAutoTimer) {
+    clearInterval(slideAutoTimer);
+    slideAutoTimer = null;
+  }
+
   const root = document.getElementById('public-calendar-root');
   root.innerHTML = `
-    <div class="treasury-hero">
-      <div class="treasury-main">
-        <div>
-          <div class="treasury-eyebrow">${escapeHTML(fest.mantra)}</div>
-          <h1 class="page-title" style="font-size:1.75rem;margin-top:4px;">KUSH ${escapeHTML(fest.name)} ${state.year}</h1>
-          <p class="page-subtitle" style="margin-top:6px;">${escapeHTML(fest.tagline)}</p>
-        </div>
-        <div class="hero-meta">
-          <span><strong>${allEvents.length}</strong> scheduled ${allEvents.length === 1 ? 'event' : 'events'}</span>
-          ${state.selectedDate ? `<button type="button" class="btn btn-secondary btn-sm" id="clear-date-filter">Showing ${escapeHTML(formatEventDateParts(state.selectedDate).full)} ✕</button>` : ''}
-        </div>
+    <section class="hero-slideshow-card" id="hero-slideshow" aria-label="Festival Photo Slideshow">
+      <div class="hero-slideshow-viewport">
+        <div class="hero-slide-pill">${escapeHTML(`KUSH ${fest.name} ${state.year}`)}</div>
+        ${displaySlides.length > 1 ? `<div class="hero-slide-count" id="hero-slide-count">${state.activeSlideIndex + 1} / ${displaySlides.length}</div>` : ''}
+
+        ${displaySlides.map((s, idx) => `
+          <div class="hero-slide ${idx === state.activeSlideIndex ? 'active' : ''}" data-slide-idx="${idx}">
+            <img src="${escapeHTML(s.dataUrl)}" alt="${escapeHTML(s.caption || `KUSH ${fest.name} Photo ${idx + 1}`)}" />
+            ${s.caption ? `
+              <div class="hero-slide-scrim">
+                <div class="hero-slide-caption">${escapeHTML(s.caption)}</div>
+              </div>
+            ` : ''}
+          </div>
+        `).join('')}
+
+        ${displaySlides.length > 1 ? `
+          <button type="button" class="hero-slide-nav hero-slide-prev" id="hero-slide-prev" aria-label="Previous photo">${iconSpan('chevronLeft')}</button>
+          <button type="button" class="hero-slide-nav hero-slide-next" id="hero-slide-next" aria-label="Next photo">${iconSpan('chevronRight')}</button>
+          <div class="hero-slide-dots" id="hero-slide-dots">
+            ${displaySlides.map((_, idx) => `
+              <button type="button" class="hero-slide-dot ${idx === state.activeSlideIndex ? 'active' : ''}" data-dot-idx="${idx}" aria-label="Go to slide ${idx + 1}"></button>
+            `).join('')}
+          </div>
+        ` : ''}
       </div>
-      <div class="treasury-art">
-        <img src="${APP_ROOT}assets/ganesha-icon.png?v=22" alt="KUSH Official Logo" />
-      </div>
-    </div>
+    </section>
 
     ${activeVideo ? `
       <div class="card video-feature-card">
@@ -277,6 +309,66 @@ function render() {
     </div>
   `;
 
+  const goToSlide = (nextIdx) => {
+    if (displaySlides.length <= 1) return;
+    const total = displaySlides.length;
+    state.activeSlideIndex = ((nextIdx % total) + total) % total;
+    root.querySelectorAll('.hero-slide').forEach((el, i) => {
+      el.classList.toggle('active', i === state.activeSlideIndex);
+    });
+    root.querySelectorAll('.hero-slide-dot').forEach((el, i) => {
+      el.classList.toggle('active', i === state.activeSlideIndex);
+    });
+    const cnt = document.getElementById('hero-slide-count');
+    if (cnt) cnt.textContent = `${state.activeSlideIndex + 1} / ${total}`;
+  };
+
+  if (displaySlides.length > 1) {
+    const startAuto = () => {
+      if (slideAutoTimer) clearInterval(slideAutoTimer);
+      slideAutoTimer = setInterval(() => goToSlide(state.activeSlideIndex + 1), 4500);
+    };
+    const stopAuto = () => {
+      if (slideAutoTimer) {
+        clearInterval(slideAutoTimer);
+        slideAutoTimer = null;
+      }
+    };
+    startAuto();
+
+    const deck = document.getElementById('hero-slideshow');
+    deck?.addEventListener('mouseenter', stopAuto);
+    deck?.addEventListener('mouseleave', startAuto);
+    let touchStartX = 0;
+    deck?.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches?.[0]?.clientX || 0;
+      stopAuto();
+    }, { passive: true });
+    deck?.addEventListener('touchend', (e) => {
+      const dx = (e.changedTouches?.[0]?.clientX || 0) - touchStartX;
+      if (Math.abs(dx) > 40) goToSlide(state.activeSlideIndex + (dx < 0 ? 1 : -1));
+      startAuto();
+    }, { passive: true });
+
+    document.getElementById('hero-slide-prev')?.addEventListener('click', () => {
+      stopAuto();
+      goToSlide(state.activeSlideIndex - 1);
+      startAuto();
+    });
+    document.getElementById('hero-slide-next')?.addEventListener('click', () => {
+      stopAuto();
+      goToSlide(state.activeSlideIndex + 1);
+      startAuto();
+    });
+    root.querySelectorAll('.hero-slide-dot[data-dot-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopAuto();
+        goToSlide(Number(btn.dataset.dotIdx));
+        startAuto();
+      });
+    });
+  }
+
   document.getElementById('pub-stage-play-btn')?.addEventListener('click', () => {
     if (!activeVideo) return;
     state.playingVideoId = activeVideo.videoId;
@@ -348,9 +440,10 @@ async function refreshCloudEvents() {
     changed = true;
   }
 
-  const [remoteEvents, remoteVideos] = await Promise.all([
+  const [remoteEvents, remoteVideos, remoteSlides] = await Promise.all([
     pullEventsFromCloud(state.year, state.festivalId),
-    pullPublicVideosFromCloud(state.year, state.festivalId)
+    pullPublicVideosFromCloud(state.year, state.festivalId),
+    pullHeroSlidesFromCloud(state.year, state.festivalId)
   ]);
   if (remoteEvents) {
     saveEvents(state.year, remoteEvents, state.festivalId);
@@ -359,6 +452,10 @@ async function refreshCloudEvents() {
   }
   if (remoteVideos !== undefined) {
     savePublicVideos(state.year, remoteVideos, state.festivalId);
+    changed = true;
+  }
+  if (remoteSlides !== undefined) {
+    saveHeroSlides(state.year, remoteSlides, state.festivalId);
     changed = true;
   }
   if (changed) {
@@ -378,7 +475,7 @@ document.getElementById('pub-year-select').addEventListener('change', (e) => {
 });
 
 window.addEventListener('storage', (e) => {
-  if (['kush_events_v1', 'kush_public_video_v1', 'kush_festivals_v1', 'kush_active_festival_v1'].includes(e.key)) {
+  if (['kush_events_v1', 'kush_public_video_v1', 'kush_public_slides_v1', 'kush_festivals_v1', 'kush_active_festival_v1'].includes(e.key)) {
     syncDefaultMonth();
     render();
   }

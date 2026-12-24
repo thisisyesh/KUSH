@@ -3,6 +3,7 @@ import { escapeHTML, generateUUID } from './constants.js';
 
 const EVENTS_STORAGE_KEY = 'kush_events_v1';
 const VIDEO_STORAGE_KEY = 'kush_public_video_v1';
+const SLIDES_STORAGE_KEY = 'kush_public_slides_v1';
 
 export function parseYouTubeVideoId(rawUrl) {
   const s = String(rawUrl || '').trim();
@@ -523,4 +524,119 @@ export function bindVideoPlayButtons(container) {
       `;
     });
   });
+}
+
+function readSlidesMap() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SLIDES_STORAGE_KEY) || '{}');
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw;
+  } catch {
+    // ignore
+  }
+  return {};
+}
+
+function normalizeSlideRecord(item, year, festivalId = 'ganesh') {
+  if (!item || typeof item !== 'object') return null;
+  const dataUrl = String(item.dataUrl || '').trim();
+  if (!dataUrl || !dataUrl.startsWith('data:image/')) return null;
+  return {
+    id: String(item.id || generateUUID()),
+    year: Number(item.year || year) || 2026,
+    festivalId: String(item.festivalId || festivalId || 'ganesh'),
+    dataUrl,
+    caption: String(item.caption || '').trim(),
+    uploadedBy: String(item.uploadedBy || 'Team').trim(),
+    uploadedAt: String(item.uploadedAt || new Date().toISOString())
+  };
+}
+
+export function getHeroSlides(year, festivalId = 'ganesh') {
+  const key = videoKey(year, festivalId);
+  const map = readSlidesMap();
+  const list = Array.isArray(map[key]) ? map[key] : [];
+  return list.map((s) => normalizeSlideRecord(s, year, festivalId)).filter(Boolean);
+}
+
+export function saveHeroSlides(year, list, festivalId = 'ganesh') {
+  const key = videoKey(year, festivalId);
+  const map = readSlidesMap();
+  const clean = (Array.isArray(list) ? list : []).map((s) => normalizeSlideRecord(s, year, festivalId)).filter(Boolean);
+  if (clean.length === 0) {
+    delete map[key];
+  } else {
+    map[key] = clean;
+  }
+  localStorage.setItem(SLIDES_STORAGE_KEY, JSON.stringify(map));
+  return clean;
+}
+
+export function compressImageFileToDataUrl(file, maxWidth = 1400, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type || !file.type.startsWith('image/')) {
+      reject(new Error('Please select valid image files (JPG, PNG, WebP).'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error(`Could not read ${file.name || 'image'}`));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error(`Unsupported image format: ${file.name || 'file'}`));
+      img.onload = () => {
+        const w = img.naturalWidth || img.width || 1200;
+        const h = img.naturalHeight || img.height || 675;
+        const scale = w > maxWidth ? maxWidth / w : 1;
+        const targetW = Math.max(1, Math.round(w * scale));
+        const targetH = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export function addHeroSlides(year, slideItems, festivalId = 'ganesh') {
+  const existing = getHeroSlides(year, festivalId);
+  const added = (Array.isArray(slideItems) ? slideItems : [])
+    .map((s) => normalizeSlideRecord({ ...s, id: s.id || generateUUID() }, year, festivalId))
+    .filter(Boolean);
+  return saveHeroSlides(year, [...existing, ...added], festivalId);
+}
+
+export function updateHeroSlide(year, slideId, patch, festivalId = 'ganesh') {
+  const existing = getHeroSlides(year, festivalId);
+  const next = existing.map((s) =>
+    s.id === slideId
+      ? { ...s, caption: patch?.caption !== undefined ? String(patch.caption).trim() : s.caption }
+      : s
+  );
+  return saveHeroSlides(year, next, festivalId);
+}
+
+export function moveHeroSlide(year, slideId, delta, festivalId = 'ganesh') {
+  const existing = [...getHeroSlides(year, festivalId)];
+  const idx = existing.findIndex((s) => s.id === slideId);
+  if (idx < 0) return existing;
+  const target = idx + delta;
+  if (target < 0 || target >= existing.length) return existing;
+  const [item] = existing.splice(idx, 1);
+  existing.splice(target, 0, item);
+  return saveHeroSlides(year, existing, festivalId);
+}
+
+export function deleteHeroSlide(year, slideId, festivalId = 'ganesh') {
+  const existing = getHeroSlides(year, festivalId);
+  return saveHeroSlides(year, existing.filter((s) => s.id !== slideId), festivalId);
+}
+
+export function clearHeroSlides(year, festivalId = 'ganesh') {
+  return saveHeroSlides(year, [], festivalId);
 }
