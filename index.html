@@ -16,31 +16,6 @@
 </head>
 <body>
   <div class="public-shell">
-    <div class="top-ticker no-print">
-      <div class="top-ticker-track">
-        <div class="top-ticker-group">
-          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
-          <span class="top-ticker-item" aria-hidden="true">GOD IS WATCHING YOU</span>
-          <span class="top-ticker-item" aria-hidden="true">GOD IS WATCHING YOU</span>
-          <span class="top-ticker-item" aria-hidden="true">GOD IS WATCHING YOU</span>
-          <span class="top-ticker-item" aria-hidden="true">GOD IS WATCHING YOU</span>
-          <span class="top-ticker-item" aria-hidden="true">GOD IS WATCHING YOU</span>
-          <span class="top-ticker-item" aria-hidden="true">GOD IS WATCHING YOU</span>
-          <span class="top-ticker-item" aria-hidden="true">GOD IS WATCHING YOU</span>
-        </div>
-        <div class="top-ticker-group" aria-hidden="true">
-          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
-          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
-          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
-          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
-          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
-          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
-          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
-          <span class="top-ticker-item">GOD IS WATCHING YOU</span>
-        </div>
-      </div>
-    </div>
-
     <header class="topbar">
       <div class="topbar-left">
         <div class="public-brand">
@@ -66,9 +41,9 @@
     if ('serviceWorker' in navigator) {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '31') return;
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '32') return;
         reloading = true;
-        sessionStorage.setItem('kush_sw_reloaded', '31');
+        sessionStorage.setItem('kush_sw_reloaded', '32');
         window.location.reload();
       });
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});
