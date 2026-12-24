@@ -56,7 +56,8 @@ import {
   deleteEvent,
   resetSampleEvents,
   formatEventDateParts,
-  categoryBadgeClass
+  categoryBadgeClass,
+  buildMonthGridHTML
 } from './events.js';
 
 const QUICK_AMOUNTS = [101, 501, 1001, 1116, 2001, 5001];
@@ -82,6 +83,9 @@ const state = {
   chandaFrom: '',
   chandaTo: '',
   chandaSort: { key: 'date', dir: 'desc' },
+  chandaCalCategory: 'all',
+  chandaCalDate: '',
+  chandaCalMonth: 8,
   // Expenses state
   expenseView: 'list', // list | by_member | by_category | budget
   expenseSearch: '',
@@ -165,7 +169,7 @@ document.addEventListener('keydown', (e) => {
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
   if (!document.getElementById('modal-backdrop').classList.contains('hidden')) return;
   if (e.key === 'c') openChandaDrawer();
-  else if (isAdminRoute && e.key === 'e') openExpenseDrawer();
+  else if (e.key === 'e') openExpenseDrawer();
   else if (isAdminRoute && e.key === 't') openTransferDrawer();
   else if (e.key === '/') {
     const search = document.querySelector('#main-content input[type="search"]');
@@ -246,6 +250,7 @@ function buildNav() {
     const adminItems = [
       { id: 'dashboard', label: 'Home', full: 'Dashboard', icon: 'home' },
       { id: 'blueprint', label: 'Treasury', full: 'Treasury Control', icon: 'layers' },
+      { id: 'expenses', label: 'Expenses', full: 'Expenses', icon: 'expense' },
       { id: 'settlements', label: 'Settle', full: 'Settlements & Roster', icon: 'members' },
       { id: 'consolidate', label: 'Excel', full: 'Excel & Backups', icon: 'upload' },
       { id: 'calendar', label: 'Events', full: 'Events Calendar', icon: 'calendar' },
@@ -285,19 +290,22 @@ function buildNav() {
   }
 
   const items = [
-    { id: 'chanda', label: 'Today', full: "Today's Collection", icon: 'chanda' }
+    { id: 'chanda', label: 'Today', full: "Today's Collection", icon: 'chanda' },
+    { id: 'calendar', label: 'Events', full: 'Events Calendar', icon: 'calendar' }
   ];
 
-  state.tab = 'chanda';
+  if (state.tab !== 'chanda' && state.tab !== 'calendar') {
+    state.tab = 'chanda';
+  }
 
   document.getElementById('desktop-nav').innerHTML = items.map((it) => `
-    <button class="nav-item active" data-tab="${it.id}">
+    <button class="nav-item ${state.tab === it.id ? 'active' : ''}" data-tab="${it.id}">
       ${iconSpan(it.icon)}<span>${it.full}</span>
     </button>
   `).join('');
 
   document.getElementById('mobile-nav').innerHTML = items.map((it) => `
-    <button class="mobile-nav-item active" data-tab="${it.id}">
+    <button class="mobile-nav-item ${state.tab === it.id ? 'active' : ''}" data-tab="${it.id}">
       ${iconSpan(it.icon)}<small>${it.label}</small>
     </button>
   `).join('');
@@ -1260,6 +1268,10 @@ function renderCurrentTab() {
     renderAdminTab(root);
     return;
   }
+  if (state.tab === 'calendar') {
+    renderChandaCalendar(root);
+    return;
+  }
   renderChandaTab(root);
 }
 
@@ -1546,6 +1558,7 @@ function renderChandaTab(root) {
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="btn btn-secondary btn-sm" id="chanda-show-qr-btn">Show UPI QR</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="chanda-add-exp-btn">${iconSpan('expense')} Add Expense</button>
         <button class="btn btn-primary btn-sm" id="chanda-new-btn">${iconSpan('plus')} New Chanda</button>
       </div>
     </div>
@@ -1637,6 +1650,7 @@ function renderChandaTab(root) {
   `;
 
   document.getElementById('chanda-new-btn').addEventListener('click', () => openChandaDrawer());
+  document.getElementById('chanda-add-exp-btn').addEventListener('click', openExpenseDrawer);
   document.getElementById('chanda-show-qr-btn').addEventListener('click', () => {
     openModal('KUSH Official UPI QR', `
       <div class="upi-qr-box" style="margin-top:0;">
@@ -1657,6 +1671,114 @@ function renderChandaTab(root) {
   });
   document.getElementById('chanda-search').addEventListener('input', (e) => { state.chandaSearch = e.target.value; renderChandaList(); });
   renderChandaList();
+}
+
+function renderChandaCalendar(root) {
+  const allEvents = getEvents(state.year);
+  if (allEvents.length > 0 && !state.chandaCalMonthSet && /^\d{4}-\d{2}-\d{2}$/.test(allEvents[0].date)) {
+    state.chandaCalMonth = Number(allEvents[0].date.split('-')[1]) - 1;
+    state.chandaCalMonthSet = true;
+  }
+  const filtered = allEvents.filter((e) => {
+    if (state.chandaCalCategory !== 'all' && e.category !== state.chandaCalCategory) return false;
+    if (state.chandaCalDate && e.date !== state.chandaCalDate) return false;
+    return true;
+  });
+
+  root.innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">KUSH ${state.year} Events Calendar</h1>
+        <p class="page-subtitle">Official festival pooja, Annadanam, cultural &amp; Nimajjanam schedule</p>
+      </div>
+      ${state.chandaCalDate ? `<button type="button" class="btn btn-secondary btn-sm" id="chanda-clear-date">Showing ${escapeHTML(formatEventDateParts(state.chandaCalDate).full)} ✕</button>` : ''}
+    </div>
+
+    <div class="public-cal-layout">
+      <div class="card">
+        <h3 class="section-title" style="margin-bottom:10px;">Festival Calendar</h3>
+        ${buildMonthGridHTML(state.year, state.chandaCalMonth, allEvents, state.chandaCalDate)}
+        <p class="kpi-sub" style="margin-top:10px;">Tap any highlighted date to filter that day's events.</p>
+      </div>
+
+      <div class="card">
+        <div class="section-header" style="margin-bottom:14px;">
+          <div>
+            <h3 class="section-title">Festival Schedule (${filtered.length})</h3>
+            <p class="kpi-sub">All times in IST • Kummarathopu Pandal</p>
+          </div>
+          <div class="segmented-bar" id="chanda-cal-cats">
+            <button type="button" class="seg-btn ${state.chandaCalCategory === 'all' ? 'active' : ''}" data-cat="all">All</button>
+            ${EVENT_CATEGORIES.map((c) => `
+              <button type="button" class="seg-btn ${state.chandaCalCategory === c ? 'active' : ''}" data-cat="${escapeHTML(c)}">${escapeHTML(c)}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="event-list">
+          ${filtered.length === 0 ? `
+            <div style="text-align:center;padding:34px 16px;color:var(--ink-3);">
+              <p>No events scheduled for this selection yet.</p>
+              ${(state.chandaCalDate || state.chandaCalCategory !== 'all') ? '<button type="button" class="btn btn-secondary btn-sm" id="chanda-reset-cal" style="margin-top:10px;">Show All Events</button>' : ''}
+            </div>
+          ` : filtered.map((e) => {
+            const dp = formatEventDateParts(e.date);
+            return `
+              <article class="event-card ${e.featured ? 'featured' : ''}">
+                <div class="event-date-box">
+                  <span class="event-month">${escapeHTML(dp.month)}</span>
+                  <strong class="event-day">${escapeHTML(dp.day)}</strong>
+                  <span class="event-wd">${escapeHTML(dp.weekday)}</span>
+                </div>
+                <div class="event-body">
+                  <div class="event-top">
+                    <h4 class="event-title">${escapeHTML(e.title)}</h4>
+                    <span class="badge ${categoryBadgeClass(e.category)}">${escapeHTML(e.category)}</span>
+                  </div>
+                  <div class="event-meta">
+                    ${e.time ? `<span>${iconSpan('clock')} ${escapeHTML(e.time)}</span>` : ''}
+                    ${e.venue ? `<span>${iconSpan('pin')} ${escapeHTML(e.venue)}</span>` : ''}
+                  </div>
+                  ${e.description ? `<p class="event-desc">${escapeHTML(e.description)}</p>` : ''}
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('cal-prev-month')?.addEventListener('click', () => {
+    state.chandaCalMonth = (state.chandaCalMonth + 11) % 12;
+    renderChandaCalendar(root);
+  });
+  document.getElementById('cal-next-month')?.addEventListener('click', () => {
+    state.chandaCalMonth = (state.chandaCalMonth + 1) % 12;
+    renderChandaCalendar(root);
+  });
+  root.querySelectorAll('[data-cal-date]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const d = btn.dataset.calDate;
+      state.chandaCalDate = state.chandaCalDate === d ? '' : d;
+      renderChandaCalendar(root);
+    });
+  });
+  document.getElementById('chanda-clear-date')?.addEventListener('click', () => {
+    state.chandaCalDate = '';
+    renderChandaCalendar(root);
+  });
+  document.getElementById('chanda-reset-cal')?.addEventListener('click', () => {
+    state.chandaCalDate = '';
+    state.chandaCalCategory = 'all';
+    renderChandaCalendar(root);
+  });
+  root.querySelectorAll('#chanda-cal-cats [data-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.chandaCalCategory = btn.dataset.cat;
+      renderChandaCalendar(root);
+    });
+  });
 }
 
 function renderChandaVipHub() {
@@ -2353,6 +2475,7 @@ function renderAdminTab(root) {
         <p class="page-subtitle">Treasury reconciliation, collector settlements, 10-member Excel consolidation &amp; forensic audit</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" id="admin-add-exp-btn">${iconSpan('expense')} + Expense</button>
         <button class="btn btn-secondary btn-sm" id="admin-change-pwd-btn">${iconSpan('lock')} Change Password</button>
         <button class="btn btn-secondary btn-sm" id="admin-print-btn">${iconSpan('print')} Print Report</button>
         <button class="btn btn-secondary btn-sm" id="admin-master-export">${iconSpan('download')} Master Excel</button>
@@ -2362,6 +2485,7 @@ function renderAdminTab(root) {
     <div class="admin-main" id="admin-sub-content"></div>
   `;
 
+  document.getElementById('admin-add-exp-btn').addEventListener('click', openExpenseDrawer);
   document.getElementById('admin-change-pwd-btn').addEventListener('click', openChangePasswordModal);
   document.getElementById('admin-print-btn').addEventListener('click', () => window.print());
   document.getElementById('admin-master-export').addEventListener('click', () => {
@@ -2372,6 +2496,7 @@ function renderAdminTab(root) {
   const subRoot = document.getElementById('admin-sub-content');
   if (state.adminSubTab === 'dashboard') renderDashboard(subRoot, true);
   else if (state.adminSubTab === 'blueprint') renderAdminBlueprint(subRoot);
+  else if (state.adminSubTab === 'expenses') renderExpensesTab(subRoot);
   else if (state.adminSubTab === 'settlements') renderAdminSettlements(subRoot);
   else if (state.adminSubTab === 'consolidate') renderAdminConsolidator(subRoot);
   else if (state.adminSubTab === 'calendar') renderAdminCalendar(subRoot);
@@ -3390,6 +3515,17 @@ function openProfileModal() {
   });
 }
 
+function openCollectorQuickMenu() {
+  openModal('Quick Entry', `
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button class="btn btn-primary full-width" id="cq-chanda">${iconSpan('chanda')} New Chanda Collection</button>
+      <button class="btn btn-secondary full-width" id="cq-expense">${iconSpan('expense')} Add Expense</button>
+    </div>
+  `);
+  document.getElementById('cq-chanda').onclick = () => { closeModal(); openChandaDrawer(); };
+  document.getElementById('cq-expense').onclick = () => { closeModal(); openExpenseDrawer(); };
+}
+
 function openMobileQuickMenu() {
   openModal('Quick Action', `
     <div style="display:flex;flex-direction:column;gap:10px;">
@@ -3428,7 +3564,7 @@ document.getElementById('btn-quick-expense')?.addEventListener('click', openExpe
 document.getElementById('btn-quick-transfer')?.addEventListener('click', () => openTransferDrawer());
 document.getElementById('mobile-quick-pill')?.addEventListener('click', () => {
   if (isAdminRoute) openMobileQuickMenu();
-  else openChandaDrawer();
+  else openCollectorQuickMenu();
 });
 
 (async function init() {
@@ -3443,11 +3579,13 @@ document.getElementById('mobile-quick-pill')?.addEventListener('click', () => {
     openProfileModal();
   }
   runSync(true);
-  if (isAdminRoute && isSupabaseConfigured()) {
+  if (isSupabaseConfigured()) {
     pullEventsFromCloud(state.year).then((remote) => {
       if (remote) {
         saveEvents(state.year, remote);
-        if (state.adminSubTab === 'calendar') renderCurrentTab();
+        if ((isAdminRoute && state.adminSubTab === 'calendar') || (!isAdminRoute && state.tab === 'calendar')) {
+          renderCurrentTab();
+        }
       }
     });
   }

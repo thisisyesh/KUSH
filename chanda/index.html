@@ -82,13 +82,14 @@
 
         <div class="topbar-right">
           <button class="btn btn-primary btn-sm desktop-only" id="btn-quick-chanda">+ New Chanda</button>
+          <button class="btn btn-secondary btn-sm desktop-only" id="btn-quick-expense">+ Expense</button>
         </div>
       </header>
 
       <main class="content" id="main-content"></main>
     </div>
 
-    <button class="mobile-quick-pill" id="mobile-quick-pill" aria-label="New Chanda">+ New Chanda</button>
+    <button class="mobile-quick-pill" id="mobile-quick-pill" aria-label="Quick Entry">+ Quick Entry</button>
     <nav class="mobile-nav" id="mobile-nav"></nav>
   </div>
 
@@ -108,9 +109,9 @@
     if ('serviceWorker' in navigator) {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '27') return;
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '28') return;
         reloading = true;
-        sessionStorage.setItem('kush_sw_reloaded', '27');
+        sessionStorage.setItem('kush_sw_reloaded', '28');
         window.location.reload();
       });
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});
