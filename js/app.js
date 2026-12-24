@@ -417,11 +417,8 @@ window.addEventListener('offline', () => {
 
 async function loadData() {
   const fest = getActiveFestival();
-  const festLabel = translateFestivalName(fest.name);
   state.festivalId = fest.id;
   applyFestivalTheme(fest);
-  const brandSub = document.querySelector('.sidebar .brand-sub');
-  if (brandSub) brandSub.textContent = isAdminRoute ? `Admin • ${festLabel}` : festLabel;
   state.entries = await getEntriesByYear(state.year, fest.id);
   await updateSyncStatusUI();
   renderCurrentTab();
@@ -1350,13 +1347,9 @@ function renderDailyTimelineSVG(entries) {
 // TAB RENDERERS
 // ============================================================================
 function renderAppSacredBanner() {
-  const fest = getActiveFestival();
-  const festLabel = translateFestivalName(fest.name);
-  const brandSub = document.querySelector('.sidebar .brand-sub');
-  if (brandSub) brandSub.textContent = isAdminRoute ? `Admin • ${festLabel}` : festLabel;
   const slot = document.getElementById('app-sacred-slot');
   if (!slot) return;
-  slot.innerHTML = renderSacredHeaderHTML(fest);
+  slot.innerHTML = renderSacredHeaderHTML(getActiveFestival());
 }
 
 function renderCurrentTab() {

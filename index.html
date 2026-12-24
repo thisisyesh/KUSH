@@ -17,6 +17,25 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <div id="bal-ganesh-splash" class="bal-ganesh-splash" aria-hidden="true">
+    <div class="bal-ganesh-stage">
+      <div class="bal-ganesh-halo"></div>
+      <div class="bal-ganesh-petals"><span>✦</span><span>❀</span><span>✦</span><span>❀</span><span>✦</span><span>❀</span></div>
+      <div class="bal-ganesh-medallion">
+        <img src="./assets/ganesha-icon.png?v=22" alt="Bal Ganesh" />
+      </div>
+      <div class="bal-ganesh-mantra" lang="te">ॐ • ఓం శ్రీ గణేశాయ నమః • ॐ</div>
+      <div class="bal-ganesh-brand">KUSH</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var el = document.getElementById('bal-ganesh-splash');
+      if (!el) return;
+      setTimeout(function () { el.classList.add('is-leaving'); }, 1050);
+      setTimeout(function () { el.remove(); }, 1500);
+    })();
+  </script>
   <div class="public-shell">
     <header class="topbar">
       <div class="topbar-left">
@@ -85,9 +104,9 @@
     if ('serviceWorker' in navigator) {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '64') return;
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '65') return;
         reloading = true;
-        sessionStorage.setItem('kush_sw_reloaded', '64');
+        sessionStorage.setItem('kush_sw_reloaded', '65');
         window.location.reload();
       });
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});

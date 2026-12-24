@@ -99,18 +99,28 @@ body.modal-open { overflow: hidden; }
 }
 
 .brand-logo {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   object-fit: cover;
-  border: 1px solid var(--border-strong);
+  background: #fff;
+  border: 1.5px solid color-mix(in srgb, var(--amber) 55%, var(--border-strong));
+  box-shadow: 0 2px 8px rgba(153, 27, 27, 0.12);
+  flex-shrink: 0;
 }
 
 .brand-title {
-  font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: -0.02em;
-  color: var(--ink);
+  font-family: var(--font-sacred);
+  font-weight: 800;
+  font-size: 1.42rem;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  color: var(--brand);
+  background: linear-gradient(135deg, #7f1d1d 0%, var(--brand) 50%, #c2410c 88%, #d97706 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.85));
 }
 
 .brand-sub {
@@ -291,15 +301,29 @@ body.modal-open { overflow: hidden; }
 }
 
 .mobile-logo {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
   object-fit: cover;
-  border: 1px solid var(--border-strong);
+  background: #fff;
+  border: 1.5px solid color-mix(in srgb, var(--amber) 55%, var(--border-strong));
+  box-shadow: 0 2px 8px rgba(153, 27, 27, 0.12);
   flex-shrink: 0;
 }
 
-.mobile-title { font-weight: 700; font-size: 0.92rem; color: var(--ink); line-height: 1.15; }
+.mobile-title {
+  font-family: var(--font-sacred);
+  font-weight: 800;
+  font-size: 1.3rem;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  color: var(--brand);
+  background: linear-gradient(135deg, #7f1d1d 0%, var(--brand) 50%, #c2410c 88%, #d97706 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.85));
+}
 .mobile-sub { font-size: 0.71rem; color: var(--ink-3); font-weight: 500; max-width: 96px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .year-select {
@@ -688,7 +712,12 @@ tr.highlight-row td { background: #fef3c7 !important; }
   gap: 10px;
   min-width: 0;
 }
-.public-shell .brand-title { font-size: 1.15rem; color: var(--brand); line-height: 1; }
+.public-shell .public-brand > div { min-width: 0; }
+.public-shell .brand-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .public-shell .topbar-right { gap: 8px; flex-shrink: 0; }
 .public-shell .year-select {
   height: 34px;
@@ -707,6 +736,7 @@ tr.highlight-row td { background: #fef3c7 !important; }
   font-family: var(--font-sacred);
   letter-spacing: 0.01em;
 }
+.public-shell .brand-title { font-size: 1.48rem; }
 .public-shell .card {
   background: linear-gradient(180deg, #fffefb 0%, #fffcf6 100%);
   border: 1px solid color-mix(in srgb, var(--amber) 26%, var(--border));
@@ -1645,12 +1675,152 @@ tr.highlight-row td { background: #fef3c7 !important; }
   .public-shell .topbar { padding: 8px 12px; gap: 10px; flex-wrap: nowrap; }
   .public-shell .topbar-left { flex: 0 0 auto; min-width: 0; }
   .public-shell .topbar-right { flex: 0 0 auto; flex-wrap: nowrap; gap: 4px; }
-  .public-shell .public-brand { gap: 7px; }
-  .public-shell .mobile-logo { width: 28px; height: 28px; }
-  .public-shell .brand-title { font-size: 0.98rem; line-height: 1; }
+  .public-shell .public-brand { gap: 8px; }
+  .public-shell .mobile-logo,
+  .mobile-logo { width: 32px; height: 32px; }
+  .public-shell .brand-title,
+  .mobile-title { font-size: 1.18rem; letter-spacing: 0.08em; line-height: 1; }
+  .public-shell .brand-sub { display: none; }
   .public-shell .year-select { height: 28px; padding: 0 7px; font-size: 0.72rem; }
   .sacred-mantra-text { font-size: 0.82rem; }
   .sacred-samithi-title { font-size: 0.8rem; letter-spacing: 0.08em; }
+}
+
+@media (max-width: 380px) {
+  .public-shell .topbar,
+  .topbar { padding: 8px 10px; gap: 6px; }
+  .public-shell .public-brand { gap: 6px; }
+  .public-shell .mobile-logo,
+  .mobile-logo { width: 28px; height: 28px; }
+  .public-shell .brand-title,
+  .mobile-title { font-size: 1.05rem; letter-spacing: 0.06em; }
+  .lang-btn { padding: 0 5px; font-size: 0.65rem; }
+  .public-shell .year-select { padding: 0 6px; font-size: 0.7rem; }
+}
+
+/* Bal Ganesh Refresh Splash Animation */
+.bal-ganesh-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 44%, rgba(255, 251, 235, 0.98) 0%, rgba(246, 244, 240, 0.96) 68%, rgba(244, 239, 230, 0.94) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: opacity 0.42s ease, transform 0.42s ease;
+}
+.bal-ganesh-splash.is-leaving {
+  opacity: 0;
+  transform: scale(1.03);
+}
+.bal-ganesh-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+}
+.bal-ganesh-halo {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 158px;
+  height: 158px;
+  margin-left: -79px;
+  border-radius: 50%;
+  border: 2px dashed rgba(217, 119, 6, 0.65);
+  box-shadow: 0 0 42px rgba(245, 158, 11, 0.28);
+  animation: balGaneshHaloSpin 8s linear infinite;
+}
+.bal-ganesh-petals {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 210px;
+  height: 174px;
+  margin-left: -105px;
+  pointer-events: none;
+}
+.bal-ganesh-petals span {
+  position: absolute;
+  font-size: 1.05rem;
+  color: #d97706;
+  animation: balGaneshPetalFloat 1.4s ease-out both;
+}
+.bal-ganesh-petals span:nth-child(1) { left: 14%; top: 24%; animation-delay: 0.04s; color: #b45309; }
+.bal-ganesh-petals span:nth-child(2) { right: 12%; top: 20%; animation-delay: 0.1s; color: #dc2626; }
+.bal-ganesh-petals span:nth-child(3) { left: 6%; bottom: 24%; animation-delay: 0.15s; color: #f59e0b; }
+.bal-ganesh-petals span:nth-child(4) { right: 8%; bottom: 22%; animation-delay: 0.2s; color: #b91c1c; }
+.bal-ganesh-petals span:nth-child(5) { left: 46%; top: 0; animation-delay: 0.08s; color: #d97706; }
+.bal-ganesh-petals span:nth-child(6) { left: 26%; bottom: 8%; animation-delay: 0.24s; color: #ea580c; }
+.bal-ganesh-medallion {
+  position: relative;
+  width: 126px;
+  height: 126px;
+  border-radius: 50%;
+  padding: 5px;
+  background: linear-gradient(135deg, #fbbf24 0%, #991b1b 52%, #f59e0b 100%);
+  box-shadow: 0 14px 36px rgba(153, 27, 27, 0.22), 0 0 28px rgba(245, 158, 11, 0.28);
+  animation: balGaneshEntrance 0.58s cubic-bezier(0.22, 1, 0.36, 1) both, balGaneshBob 1.6s ease-in-out 0.58s infinite;
+}
+.bal-ganesh-medallion img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #fff;
+  display: block;
+}
+.bal-ganesh-mantra {
+  margin-top: 22px;
+  font-family: 'Noto Sans Telugu', 'Kohinoor Telugu', sans-serif;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #b45309;
+  animation: balGaneshTextUp 0.45s ease-out 0.05s both;
+}
+.bal-ganesh-brand {
+  margin-top: 4px;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--brand);
+  animation: balGaneshTextUp 0.45s ease-out 0.12s both;
+}
+@keyframes balGaneshEntrance {
+  0% { opacity: 0; transform: scale(0.68) translateY(16px); }
+  70% { opacity: 1; transform: scale(1.05) translateY(-3px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes balGaneshBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes balGaneshHaloSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes balGaneshHaloPulse {
+  0% { opacity: 0; transform: scale(0.75) rotate(0deg); }
+  100% { opacity: 1; transform: scale(1) rotate(35deg); }
+}
+@keyframes balGaneshPetalFloat {
+  0% { opacity: 0; transform: translateY(10px) scale(0.5); }
+  45% { opacity: 1; transform: translateY(-4px) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-18px) scale(0.85); }
+}
+@keyframes balGaneshTextUp {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bal-ganesh-halo, .bal-ganesh-petals span, .bal-ganesh-medallion, .bal-ganesh-mantra, .bal-ganesh-brand { animation: none !important; }
 }
 
 .print-only-head { display: none; }
@@ -1659,7 +1829,7 @@ tr.highlight-row td { background: #fef3c7 !important; }
 @media print {
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   body { background: #fff !important; font-size: 11.5px; }
-  .sidebar, .topbar, .mobile-nav, .mobile-quick-pill, .toast-container, .top-ticker, .filter-bar, .no-print { display: none !important; }
+  .sidebar, .topbar, .mobile-nav, .mobile-quick-pill, .toast-container, .top-ticker, .filter-bar, .bal-ganesh-splash, .no-print { display: none !important; }
   .print-only-head {
     display: flex !important;
     align-items: center;
