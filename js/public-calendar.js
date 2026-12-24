@@ -13,7 +13,6 @@ import {
   saveEvents,
   getPublicVideos,
   savePublicVideos,
-  bindVideoPlayButtons,
   formatEventDateParts,
   categoryBadgeClass,
   buildMonthGridHTML
@@ -37,8 +36,51 @@ const state = {
   year: Number(localStorage.getItem('kush_active_year')) || initialFest.year || 2026,
   category: 'all',
   selectedDate: '',
-  monthIndex: 8
+  monthIndex: 8,
+  activeVideoIndex: 0,
+  playingVideoId: ''
 };
+
+function closeCinemaVideoModal() {
+  const ov = document.getElementById('video-cinema-overlay');
+  if (!ov) return;
+  ov.classList.add('hidden');
+  ov.innerHTML = '';
+}
+
+function openCinemaVideoModal(video, titleText) {
+  let ov = document.getElementById('video-cinema-overlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'video-cinema-overlay';
+    ov.className = 'video-cinema-overlay hidden';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', (e) => {
+      if (e.target === ov) closeCinemaVideoModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeCinemaVideoModal();
+    });
+  }
+  ov.innerHTML = `
+    <div class="video-cinema-dialog" role="dialog" aria-modal="true" aria-label="${escapeHTML(titleText)}">
+      <div class="video-cinema-head">
+        <div class="video-cinema-title">${escapeHTML(titleText)}</div>
+        <button type="button" class="video-cinema-close" id="video-cinema-close" aria-label="Close">✕</button>
+      </div>
+      <div class="video-embed-wrap">
+        <iframe
+          src="https://www.youtube.com/embed/${escapeHTML(video.videoId)}?autoplay=1&rel=0&playsinline=1"
+          title="${escapeHTML(titleText)}"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen
+        ></iframe>
+      </div>
+    </div>
+  `;
+  ov.classList.remove('hidden');
+  document.getElementById('video-cinema-close')?.addEventListener('click', closeCinemaVideoModal);
+}
 
 function iconSpan(name) {
   return `<span class="icon">${ICONS[name] || ''}</span>`;
@@ -76,6 +118,11 @@ function render() {
     return true;
   });
   const videos = getPublicVideos(state.year, fest.id);
+  if (state.activeVideoIndex >= videos.length) state.activeVideoIndex = 0;
+  if (state.activeVideoIndex < 0) state.activeVideoIndex = 0;
+  const activeVideo = videos[state.activeVideoIndex] || null;
+  const activeTitle = activeVideo ? (activeVideo.title || `${fest.name} ${state.year} Video ${state.activeVideoIndex + 1}`) : '';
+  const isPlayingActive = Boolean(activeVideo && state.playingVideoId === activeVideo.videoId);
 
   const root = document.getElementById('public-calendar-root');
   root.innerHTML = `
@@ -96,49 +143,82 @@ function render() {
       </div>
     </div>
 
-    ${videos.length > 0 ? `
+    ${activeVideo ? `
       <div class="card video-feature-card">
         <div class="video-sec-head">
           <div>
-            <h3 class="section-title">${iconSpan('video')} ${videos.length === 1 ? escapeHTML(videos[0].title || `${fest.name} ${state.year} Video`) : `${escapeHTML(fest.name)} Videos`}</h3>
-            <p class="kpi-sub">Shared by KUSH Team • Tap to play</p>
+            <h3 class="section-title">${iconSpan('video')} ${escapeHTML(fest.name)} Videos</h3>
+            <p class="kpi-sub">Shared by KUSH Team • Tap to play full-width</p>
           </div>
           <span class="badge badge-brand">${videos.length === 1 ? 'YouTube' : `${videos.length} Videos`}</span>
         </div>
-        <div class="video-gallery-grid ${videos.length > 1 ? 'multi' : ''}">
-          ${videos.map((v, idx) => `
-            <div class="video-card-item" data-vid-item="${escapeHTML(v.videoId)}">
-              <div class="video-embed-wrap">
+
+        <div class="video-stage">
+          <div class="video-embed-wrap video-stage-frame">
+            ${isPlayingActive ? `
+              <iframe
+                src="https://www.youtube.com/embed/${escapeHTML(activeVideo.videoId)}?autoplay=1&rel=0&playsinline=1"
+                title="${escapeHTML(activeTitle)}"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen
+              ></iframe>
+            ` : `
+              <button
+                type="button"
+                class="video-thumb-btn"
+                id="pub-stage-play-btn"
+                aria-label="Play ${escapeHTML(activeTitle)}"
+              >
+                <img
+                  src="https://i.ytimg.com/vi/${escapeHTML(activeVideo.videoId)}/hqdefault.jpg"
+                  alt="${escapeHTML(activeTitle)}"
+                  class="video-thumb-img"
+                />
+                <div class="video-thumb-scrim">
+                  <span class="video-play-pill video-play-pill-lg">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>
+                  </span>
+                </div>
+              </button>
+            `}
+          </div>
+
+          <div class="video-stage-bar">
+            <div class="video-stage-meta">
+              <div class="video-stage-title">${escapeHTML(activeTitle)}</div>
+              ${videos.length > 1 ? `<span class="video-item-index">Video ${state.activeVideoIndex + 1} of ${videos.length}</span>` : ''}
+            </div>
+            <div class="video-stage-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="pub-video-cinema-btn">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                Large View
+              </button>
+            </div>
+          </div>
+        </div>
+
+        ${videos.length > 1 ? `
+          <div class="video-playlist-strip" role="list" aria-label="Festival video playlist">
+            ${videos.map((v, idx) => {
+              const isAct = idx === state.activeVideoIndex;
+              const cap = v.title || `Festival Video ${idx + 1}`;
+              return `
                 <button
                   type="button"
-                  class="video-thumb-btn"
-                  data-play-vid="${escapeHTML(v.videoId)}"
-                  data-play-title="${escapeHTML(v.title || `KUSH Video ${idx + 1}`)}"
-                  aria-label="Play ${escapeHTML(v.title || `Festival Video ${idx + 1}`)}"
+                  role="listitem"
+                  class="video-playlist-item ${isAct ? 'active' : ''}"
+                  data-vid-index="${idx}"
                 >
-                  <img
-                    src="https://i.ytimg.com/vi/${escapeHTML(v.videoId)}/hqdefault.jpg"
-                    alt="${escapeHTML(v.title || `Festival Video ${idx + 1}`)}"
-                    class="video-thumb-img"
-                    loading="lazy"
-                  />
-                  <div class="video-thumb-scrim">
-                    <span class="video-play-pill">
-                      <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>
-                    </span>
+                  <div class="video-playlist-thumb">
+                    <img src="https://i.ytimg.com/vi/${escapeHTML(v.videoId)}/hqdefault.jpg" alt="${escapeHTML(cap)}" loading="lazy" />
+                    <span class="video-playlist-num">${idx + 1}</span>
                   </div>
+                  <div class="video-playlist-cap">${escapeHTML(cap)}</div>
                 </button>
-              </div>
-              ${(videos.length > 1 || v.title) ? `
-                <div class="video-item-footer">
-                  <div class="video-item-title">${escapeHTML(v.title || `Festival Video ${idx + 1}`)}</div>
-                  ${videos.length > 1 ? `<span class="video-item-index">${idx + 1} / ${videos.length}</span>` : ''}
-                </div>
-              ` : ''}
-            </div>
-          `).join('')}
-        </div>
-        ${videos.length > 1 ? `<div class="video-swipe-hint">Swipe sideways for more videos →</div>` : ''}
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
       </div>
     ` : ''}
 
@@ -197,7 +277,25 @@ function render() {
     </div>
   `;
 
-  bindVideoPlayButtons(root);
+  document.getElementById('pub-stage-play-btn')?.addEventListener('click', () => {
+    if (!activeVideo) return;
+    state.playingVideoId = activeVideo.videoId;
+    render();
+  });
+
+  document.getElementById('pub-video-cinema-btn')?.addEventListener('click', () => {
+    if (activeVideo) openCinemaVideoModal(activeVideo, activeTitle);
+  });
+
+  root.querySelectorAll('.video-playlist-item[data-vid-index]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.vidIndex);
+      if (Number.isNaN(idx) || !videos[idx]) return;
+      state.activeVideoIndex = idx;
+      state.playingVideoId = videos[idx].videoId;
+      render();
+    });
+  });
 
   document.getElementById('cal-prev-month')?.addEventListener('click', () => {
     state.monthIndex = (state.monthIndex + 11) % 12;
