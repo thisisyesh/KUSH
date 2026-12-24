@@ -315,11 +315,15 @@ function buildNav() {
       </button>
     `;
 
-    document.getElementById('mobile-nav').innerHTML = adminItems.map((it) => `
-      <button class="mobile-nav-item ${state.adminSubTab === it.id ? 'active' : ''}" data-sub="${it.id}">
-        ${iconSpan(it.icon)}<small>${it.label}</small>
+    const quickBtnHTML = `
+      <button type="button" class="mobile-nav-quick" id="mobile-quick-pill" aria-label="Quick Entry">
+        ${iconSpan('plus')}<small>Quick</small>
       </button>
-    `).join('');
+    `;
+    const adminMid = 4;
+    document.getElementById('mobile-nav').innerHTML = adminItems
+      .map((it, idx) => `${idx === adminMid ? quickBtnHTML : ''}<button class="mobile-nav-item ${state.adminSubTab === it.id ? 'active' : ''}" data-sub="${it.id}">${iconSpan(it.icon)}<small>${it.label}</small></button>`)
+      .join('');
 
     document.querySelectorAll('#desktop-nav [data-sub], #mobile-nav [data-sub]').forEach((el) => {
       el.addEventListener('click', () => {
@@ -328,6 +332,7 @@ function buildNav() {
         renderCurrentTab();
       });
     });
+    document.getElementById('mobile-quick-pill')?.addEventListener('click', openMobileQuickMenu);
     document.getElementById('nav-admin-logout')?.addEventListener('click', logoutAdmin);
     return;
   }
@@ -349,12 +354,17 @@ function buildNav() {
     </button>
   `).join('');
 
-  document.getElementById('mobile-nav').innerHTML = items.map((it) => `
-    <button class="mobile-nav-item ${state.tab === it.id ? 'active' : ''}" data-tab="${it.id}">
-      ${iconSpan(it.icon)}<small>${it.label}</small>
+  const quickBtnHTML = `
+    <button type="button" class="mobile-nav-quick" id="mobile-quick-pill" aria-label="Quick Entry">
+      ${iconSpan('plus')}<small>Quick</small>
     </button>
-  `).join('');
+  `;
+  const chandaMid = Math.floor(items.length / 2);
+  document.getElementById('mobile-nav').innerHTML = items
+    .map((it, idx) => `${idx === chandaMid ? quickBtnHTML : ''}<button class="mobile-nav-item ${state.tab === it.id ? 'active' : ''}" data-tab="${it.id}">${iconSpan(it.icon)}<small>${it.label}</small></button>`)
+    .join('');
 
+  document.getElementById('mobile-quick-pill')?.addEventListener('click', openCollectorQuickMenu);
   document.querySelectorAll('.nav-item[data-tab], .mobile-nav-item[data-tab]').forEach((el) => {
     el.addEventListener('click', () => switchTab(el.dataset.tab));
   });
@@ -4112,10 +4122,6 @@ if (!isAdminRoute) {
 document.getElementById('btn-quick-chanda')?.addEventListener('click', () => openChandaDrawer());
 document.getElementById('btn-quick-expense')?.addEventListener('click', openExpenseDrawer);
 document.getElementById('btn-quick-transfer')?.addEventListener('click', () => openTransferDrawer());
-document.getElementById('mobile-quick-pill')?.addEventListener('click', () => {
-  if (isAdminRoute) openMobileQuickMenu();
-  else openCollectorQuickMenu();
-});
 
 (async function init() {
   createInstallController({

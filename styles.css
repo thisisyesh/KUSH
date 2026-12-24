@@ -1297,46 +1297,44 @@ tr.highlight-row td { background: #fef3c7 !important; }
 }
 .mobile-nav::-webkit-scrollbar { display: none; }
 
-.mobile-nav-item { flex: 1 0 auto; min-width: 52px; background: transparent; border: none; color: var(--ink-3); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 4px; cursor: pointer; }
+.mobile-nav-item { flex: 1 1 0; min-width: 48px; background: transparent; border: none; color: var(--ink-3); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 4px; cursor: pointer; }
 .mobile-nav-item small { font-size: 0.67rem; font-weight: 600; }
 .mobile-nav-item.active { color: var(--brand); }
 
-.mobile-quick-pill {
-  display: none;
-  position: fixed;
-  bottom: calc(66px + env(safe-area-inset-bottom));
-  left: 50%;
-  right: auto;
-  transform: translateX(-50%);
-  z-index: 52;
+.mobile-nav-quick {
+  flex: 0 0 auto;
+  min-width: 58px;
+  height: 44px;
+  padding: 4px 10px;
+  margin: 0 4px;
   background: var(--brand);
   color: #fff;
-  border: 2px solid rgba(255, 255, 255, 0.92);
-  border-radius: 999px;
-  padding: 10px 20px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow: 0 8px 22px rgba(153, 27, 27, 0.35);
+  border: none;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--brand) 32%, transparent);
+  display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 2px;
   cursor: pointer;
 }
+.mobile-nav-quick .icon { width: 16px; height: 16px; }
+.mobile-nav-quick small { font-size: 0.62rem; font-weight: 700; line-height: 1; }
 
 @media (max-width: 860px) {
   .sidebar { display: none; }
   .desktop-only { display: none; }
   .mobile-brand { display: flex; }
   .mobile-nav { display: flex; }
-  .mobile-quick-pill { display: inline-flex; }
   .topbar { padding: 10px 14px; }
   .app-install-slot { padding: 14px 14px 0; }
-  .content { padding: 14px 14px 124px; }
+  .content { padding: 14px 14px 92px; }
   .treasury-hero { grid-template-columns: 1fr; }
   .treasury-art { display: none; }
   .treasury-main { padding: 18px; }
   .hero-balance { font-size: 2rem; }
-  .toast-container { top: auto; bottom: calc(116px + env(safe-area-inset-bottom)); left: 14px; right: 14px; max-width: none; }
+  .toast-container { top: auto; bottom: calc(74px + env(safe-area-inset-bottom)); left: 14px; right: 14px; max-width: none; }
   .modal-backdrop { align-items: flex-end; padding: 0; }
   .modal-sheet { border-radius: 22px 22px 0 0; max-width: 100%; }
   .sheet-handle { display: block; }

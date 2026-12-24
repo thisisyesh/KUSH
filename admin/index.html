@@ -71,7 +71,6 @@
       <main class="content" id="main-content"></main>
     </div>
 
-    <button class="mobile-quick-pill" id="mobile-quick-pill" aria-label="Quick Entry">+ Quick Entry</button>
     <nav class="mobile-nav" id="mobile-nav"></nav>
   </div>
 
@@ -91,9 +90,9 @@
     if ('serviceWorker' in navigator) {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '50') return;
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '51') return;
         reloading = true;
-        sessionStorage.setItem('kush_sw_reloaded', '50');
+        sessionStorage.setItem('kush_sw_reloaded', '51');
         window.location.reload();
       });
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});
