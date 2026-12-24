@@ -107,22 +107,33 @@ export function parseMultipleYouTubeUrls(rawText) {
 
 export const parseMultipleVideoUrls = parseMultipleYouTubeUrls;
 
+const APP_BASE_URL = new URL('../', import.meta.url).href;
+
 export function renderVideoThumbHTML(video, idx = 0) {
   const titleText = video?.title || `Video ${idx + 1}`;
   if (video?.platform === 'instagram') {
-    const typeLabel = video.kind === 'p' ? 'Instagram Post' : video.kind === 'tv' ? 'Instagram Video' : 'Instagram Reel';
+    const typeLabel = video.kind === 'p' ? 'Post' : video.kind === 'tv' ? 'IG Video' : 'Reel';
+    const coverSrc = video.thumbUrl || `${APP_BASE_URL}assets/ganesha-banner.webp`;
     return `
       <div class="video-thumb-btn is-instagram">
-        <div class="video-ig-card">
-          <span class="video-ig-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <img
+          src="${escapeHTML(coverSrc)}"
+          alt="${escapeHTML(titleText)}"
+          class="video-thumb-img"
+          loading="lazy"
+        />
+        <div class="video-thumb-scrim is-instagram">
+          <span class="video-platform-pill is-instagram">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
               <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
               <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
             </svg>
+            ${escapeHTML(typeLabel)}
           </span>
-          <span class="video-ig-badge">${escapeHTML(typeLabel)}</span>
-          <span class="video-ig-sub">@kush9__ • Tap to open</span>
+          <span class="video-play-pill is-instagram">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>
+          </span>
         </div>
       </div>
     `;

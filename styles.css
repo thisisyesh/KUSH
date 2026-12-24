@@ -1094,46 +1094,42 @@ tr.highlight-row td { background: #fef3c7 !important; }
   background: #fdf2f8;
   border-color: #fbcfe8;
 }
-.video-thumb-btn.is-instagram {
-  background: linear-gradient(135deg, #6d28d9 0%, #db2777 52%, #f59e0b 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
+.video-thumb-scrim.is-instagram {
+  background: linear-gradient(180deg, rgba(22, 10, 14, 0.14) 0%, rgba(22, 10, 14, 0.42) 100%);
 }
-.video-ig-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
-  color: #ffffff;
-}
-.video-ig-icon {
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  backdrop-filter: blur(8px);
+.video-platform-pill {
+  position: absolute;
+  top: 10px;
+  left: 10px;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
-}
-.video-ig-badge {
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  background: rgba(0, 0, 0, 0.25);
-  padding: 3px 10px;
+  gap: 5px;
+  padding: 4px 10px;
   border-radius: 999px;
-}
-.video-ig-sub {
   font-size: 0.72rem;
-  font-weight: 600;
-  opacity: 0.9;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(20, 12, 14, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  letter-spacing: 0.02em;
+}
+.video-platform-pill.is-instagram svg { color: #f472b6; }
+.video-play-pill.is-instagram {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(20, 10, 12, 0.48);
+  border: 1.5px solid rgba(255, 255, 255, 0.84);
+  color: #ffffff;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+.video-thumb-btn:hover .video-play-pill.is-instagram {
+  background: rgba(153, 27, 27, 0.86);
+  transform: scale(1.07);
 }
 .video-swipe-hint { display: none; font-size: 0.72rem; color: var(--ink-3); margin-top: 8px; text-align: right; }
 .video-embed-wrap {
