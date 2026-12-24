@@ -73,7 +73,7 @@ function syncDefaultMonth() {
 function populateYears() {
   const sel = document.getElementById('pub-year-select');
   const years = getFestivalYears();
-  sel.innerHTML = years.map((y) => `<option value="${y}">KUSH ${y}</option>`).join('');
+  sel.innerHTML = years.map((y) => `<option value="${y}">${y}</option>`).join('');
   sel.value = String(state.year);
 }
 
