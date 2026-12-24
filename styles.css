@@ -710,6 +710,29 @@ tr.highlight-row td { background: #fef3c7 !important; }
 .yt-saved-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .yt-saved-meta { font-size: 0.74rem; color: var(--ink-3); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 
+/* Public Top Header Social Links */
+.social-header-links { display: inline-flex; align-items: center; gap: 8px; }
+.social-header-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  white-space: nowrap;
+}
+.social-header-btn:hover { transform: translateY(-1px); border-color: var(--border-strong); }
+.social-header-btn.social-yt { color: #dc2626; background: #fef2f2; border-color: #fecaca; }
+.social-header-btn.social-yt:hover { background: #fee2e2; }
+.social-header-btn.social-ig { color: #be185d; background: #fdf2f8; border-color: #fbcfe8; }
+.social-header-btn.social-ig:hover { background: #fce7f3; }
+
 /* Multi-Festival Cards & Theme Swatches */
 .festival-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; }
 .festival-card { border: 1px solid var(--border); border-radius: 14px; padding: 16px; background: var(--surface-muted); display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; }
@@ -920,6 +943,12 @@ tr.highlight-row td { background: #fef3c7 !important; }
 @media (max-width: 680px) {
   .desktop-table { display: none; }
   .mobile-tx-list { display: flex; }
+}
+
+@media (max-width: 540px) {
+  .social-header-links { gap: 6px; }
+  .social-header-btn { padding: 7px; }
+  .social-header-btn .social-label { display: none; }
 }
 
 .print-only-head { display: none; }

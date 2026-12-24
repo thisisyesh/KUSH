@@ -28,6 +28,36 @@
       </div>
 
       <div class="topbar-right">
+        <div class="social-header-links" aria-label="Official KUSH Social Channels">
+          <a
+            href="https://www.youtube.com/@kush9__"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="social-header-btn social-yt"
+            aria-label="KUSH YouTube Channel (@kush9__)"
+            title="YouTube @kush9__"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path d="M23.5 6.2a3.01 3.01 0 0 0-2.12-2.13C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.52A3.01 3.01 0 0 0 .5 6.2 31.2 31.2 0 0 0 0 12a31.2 31.2 0 0 0 .5 5.8 3.01 3.01 0 0 0 2.12 2.13c1.88.52 9.38.52 9.38.52s7.5 0 9.38-.52a3.01 3.01 0 0 0 2.12-2.13A31.2 31.2 0 0 0 24 12a31.2 31.2 0 0 0-.5-5.8ZM9.6 15.6V8.4L15.85 12 9.6 15.6Z"/>
+            </svg>
+            <span class="social-label">YouTube</span>
+          </a>
+          <a
+            href="https://www.instagram.com/kush9__"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="social-header-btn social-ig"
+            aria-label="KUSH Instagram (@kush9__)"
+            title="Instagram @kush9__"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+            <span class="social-label">Instagram</span>
+          </a>
+        </div>
         <div class="select-wrap">
           <select id="pub-year-select" class="year-select" title="Festival Year"></select>
         </div>
@@ -41,9 +71,9 @@
     if ('serviceWorker' in navigator) {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '33') return;
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '34') return;
         reloading = true;
-        sessionStorage.setItem('kush_sw_reloaded', '33');
+        sessionStorage.setItem('kush_sw_reloaded', '34');
         window.location.reload();
       });
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});
