@@ -5,11 +5,14 @@ import {
   EVENT_CATEGORIES,
   getEvents,
   saveEvents,
+  getPublicVideo,
+  savePublicVideo,
+  clearPublicVideo,
   formatEventDateParts,
   categoryBadgeClass,
   buildMonthGridHTML
 } from './events.js';
-import { consumeSyncLinkParam, pullEventsFromCloud } from './sync.js';
+import { consumeSyncLinkParam, pullEventsFromCloud, pullPublicVideoFromCloud } from './sync.js';
 
 const APP_ROOT = new URL('../', import.meta.url).href;
 
@@ -52,6 +55,8 @@ function render() {
     return true;
   });
 
+  const video = getPublicVideo(state.year);
+
   const root = document.getElementById('public-calendar-root');
   root.innerHTML = `
     <div class="treasury-hero">
@@ -72,6 +77,26 @@ function render() {
         <img src="${APP_ROOT}assets/ganesha-banner.png" alt="KUSH Official Logo" />
       </div>
     </div>
+
+    ${video ? `
+      <div class="card video-feature-card">
+        <div class="section-header" style="margin-bottom:12px;">
+          <div>
+            <h3 class="section-title">${iconSpan('video')} ${escapeHTML(video.title || `KUSH ${state.year} Featured Video`)}</h3>
+            <p class="kpi-sub">Shared by KUSH Team</p>
+          </div>
+          <span class="badge badge-brand">YouTube</span>
+        </div>
+        <div class="video-embed-wrap">
+          <iframe
+            src="https://www.youtube.com/embed/${escapeHTML(video.videoId)}?rel=0"
+            title="${escapeHTML(video.title || 'KUSH YouTube Video')}"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen
+          ></iframe>
+        </div>
+      </div>
+    ` : ''}
 
     <div class="public-cal-layout">
       <div class="card">
@@ -166,12 +191,22 @@ syncDefaultMonth();
 render();
 
 async function refreshCloudEvents() {
-  const remote = await pullEventsFromCloud(state.year);
-  if (remote) {
-    saveEvents(state.year, remote);
+  const [remoteEvents, remoteVideo] = await Promise.all([
+    pullEventsFromCloud(state.year),
+    pullPublicVideoFromCloud(state.year)
+  ]);
+  let changed = false;
+  if (remoteEvents) {
+    saveEvents(state.year, remoteEvents);
     syncDefaultMonth();
-    render();
+    changed = true;
   }
+  if (remoteVideo !== undefined) {
+    if (remoteVideo) savePublicVideo(state.year, remoteVideo);
+    else clearPublicVideo(state.year);
+    changed = true;
+  }
+  if (changed) render();
 }
 refreshCloudEvents();
 
@@ -185,5 +220,5 @@ document.getElementById('pub-year-select').addEventListener('change', (e) => {
 });
 
 window.addEventListener('storage', (e) => {
-  if (e.key === 'kush_events_v1') render();
+  if (e.key === 'kush_events_v1' || e.key === 'kush_public_video_v1') render();
 });

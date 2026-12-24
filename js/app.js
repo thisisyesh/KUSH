@@ -45,6 +45,8 @@ import {
   buildTeamSyncLink,
   pushEventsToCloud,
   pullEventsFromCloud,
+  pushPublicVideoToCloud,
+  pullPublicVideoFromCloud,
   syncWithSupabase
 } from './sync.js';
 import { exportLedgerToExcel, parseMemberExcelFiles } from './excel.js';
@@ -55,6 +57,10 @@ import {
   upsertEvent,
   deleteEvent,
   resetSampleEvents,
+  getPublicVideo,
+  savePublicVideo,
+  clearPublicVideo,
+  parseYouTubeVideoId,
   formatEventDateParts,
   categoryBadgeClass,
   buildMonthGridHTML
@@ -1557,6 +1563,7 @@ function renderChandaTab(root) {
         <p class="page-subtitle">${escapeHTML(formatEventDateParts(ctx.today).full)} • Active collector: <strong>${escapeHTML(state.memberName || 'Select Member')}</strong></p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" id="chanda-yt-btn">${iconSpan('video')} YouTube Video</button>
         <button type="button" class="btn btn-secondary btn-sm" id="chanda-show-qr-btn">Show UPI QR</button>
         <button type="button" class="btn btn-secondary btn-sm" id="chanda-add-exp-btn">${iconSpan('expense')} Add Expense</button>
         <button class="btn btn-primary btn-sm" id="chanda-new-btn">${iconSpan('plus')} New Chanda</button>
@@ -1650,6 +1657,7 @@ function renderChandaTab(root) {
   `;
 
   document.getElementById('chanda-new-btn').addEventListener('click', () => openChandaDrawer());
+  document.getElementById('chanda-yt-btn').addEventListener('click', () => openPublicVideoModal());
   document.getElementById('chanda-add-exp-btn').addEventListener('click', openExpenseDrawer);
   document.getElementById('chanda-show-qr-btn').addEventListener('click', () => {
     openModal('KUSH Official UPI QR', `
@@ -1691,7 +1699,10 @@ function renderChandaCalendar(root) {
         <h1 class="page-title">KUSH ${state.year} Events Calendar</h1>
         <p class="page-subtitle">Official festival pooja, Annadanam, cultural &amp; Nimajjanam schedule</p>
       </div>
-      ${state.chandaCalDate ? `<button type="button" class="btn btn-secondary btn-sm" id="chanda-clear-date">Showing ${escapeHTML(formatEventDateParts(state.chandaCalDate).full)} ✕</button>` : ''}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${state.chandaCalDate ? `<button type="button" class="btn btn-secondary btn-sm" id="chanda-clear-date">Showing ${escapeHTML(formatEventDateParts(state.chandaCalDate).full)} ✕</button>` : ''}
+        <button type="button" class="btn btn-primary btn-sm" id="chanda-cal-yt-btn">${iconSpan('video')} YouTube Video</button>
+      </div>
     </div>
 
     <div class="public-cal-layout">
@@ -1749,6 +1760,7 @@ function renderChandaCalendar(root) {
     </div>
   `;
 
+  document.getElementById('chanda-cal-yt-btn')?.addEventListener('click', () => openPublicVideoModal());
   document.getElementById('cal-prev-month')?.addEventListener('click', () => {
     state.chandaCalMonth = (state.chandaCalMonth + 11) % 12;
     renderChandaCalendar(root);
@@ -2578,6 +2590,7 @@ function renderAdminCalendar(subRoot) {
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <a class="btn btn-ghost btn-sm" href="${APP_ROOT}" target="_blank" rel="noopener">${iconSpan('calendar')} View Public Page</a>
+          <button type="button" class="btn btn-secondary btn-sm" id="admin-yt-btn">${iconSpan('video')} YouTube Video</button>
           <button type="button" class="btn btn-secondary btn-sm" id="admin-seed-events-btn">Load Sample Events</button>
           <button type="button" class="btn btn-primary btn-sm" id="admin-add-event-btn">${iconSpan('plus')} Add Event</button>
         </div>
@@ -2622,6 +2635,7 @@ function renderAdminCalendar(subRoot) {
     </div>
   `;
 
+  document.getElementById('admin-yt-btn').addEventListener('click', () => openPublicVideoModal());
   document.getElementById('admin-add-event-btn').addEventListener('click', () => {
     openAdminEventModal(null, () => renderAdminCalendar(subRoot));
   });
@@ -3515,15 +3529,66 @@ function openProfileModal() {
   });
 }
 
+function openPublicVideoModal() {
+  const current = getPublicVideo(state.year);
+  openModal('Main Page YouTube Video', `
+    <p class="kpi-sub" style="margin-bottom:12px;">
+      Paste any YouTube video or livestream link below to display it directly on the main public page (<code>/</code>).
+    </p>
+    <form id="public-video-form" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="form-group">
+        <label>YouTube Video Link *</label>
+        <input type="url" name="url" id="yt-url-input" class="form-control" value="${escapeHTML(current?.url || '')}" placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..." required autofocus />
+      </div>
+      <div class="form-group">
+        <label>Video Title / Caption (Optional)</label>
+        <input type="text" name="title" class="form-control" value="${escapeHTML(current?.title || '')}" placeholder="e.g. KUSH ${state.year} Live Darshan" />
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary" style="flex:1;">${iconSpan('video')} Publish to Main Page</button>
+        ${current ? `<button type="button" class="btn btn-ghost" id="btn-remove-yt">Remove Video</button>` : ''}
+      </div>
+    </form>
+  `);
+
+  document.getElementById('public-video-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const url = String(fd.get('url') || '').trim();
+    const title = String(fd.get('title') || '').trim();
+    if (!parseYouTubeVideoId(url)) {
+      showToast('Please paste a valid YouTube link');
+      return;
+    }
+    const saved = savePublicVideo(state.year, {
+      url,
+      title,
+      updatedBy: state.memberName || (isAdminRoute ? 'Admin' : 'Collector')
+    });
+    pushPublicVideoToCloud(state.year, saved);
+    closeModal();
+    showToast('YouTube video published on main page (/)');
+  });
+
+  document.getElementById('btn-remove-yt')?.addEventListener('click', () => {
+    clearPublicVideo(state.year);
+    pushPublicVideoToCloud(state.year, null);
+    closeModal();
+    showToast('YouTube video removed from main page');
+  });
+}
+
 function openCollectorQuickMenu() {
   openModal('Quick Entry', `
     <div style="display:flex;flex-direction:column;gap:10px;">
       <button class="btn btn-primary full-width" id="cq-chanda">${iconSpan('chanda')} New Chanda Collection</button>
       <button class="btn btn-secondary full-width" id="cq-expense">${iconSpan('expense')} Add Expense</button>
+      <button class="btn btn-ghost full-width" id="cq-video">${iconSpan('video')} Set Main Page YouTube Video</button>
     </div>
   `);
   document.getElementById('cq-chanda').onclick = () => { closeModal(); openChandaDrawer(); };
   document.getElementById('cq-expense').onclick = () => { closeModal(); openExpenseDrawer(); };
+  document.getElementById('cq-video').onclick = () => { closeModal(); openPublicVideoModal(); };
 }
 
 function openMobileQuickMenu() {
@@ -3586,6 +3651,12 @@ document.getElementById('mobile-quick-pill')?.addEventListener('click', () => {
         if ((isAdminRoute && state.adminSubTab === 'calendar') || (!isAdminRoute && state.tab === 'calendar')) {
           renderCurrentTab();
         }
+      }
+    });
+    pullPublicVideoFromCloud(state.year).then((remoteVid) => {
+      if (remoteVid !== undefined) {
+        if (remoteVid) savePublicVideo(state.year, remoteVid);
+        else clearPublicVideo(state.year);
       }
     });
   }

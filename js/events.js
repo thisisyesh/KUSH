@@ -2,6 +2,75 @@
 import { escapeHTML, generateUUID } from './constants.js';
 
 const EVENTS_STORAGE_KEY = 'kush_events_v1';
+const VIDEO_STORAGE_KEY = 'kush_public_video_v1';
+
+export function parseYouTubeVideoId(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return '';
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  try {
+    const u = new URL(s.startsWith('http') ? s : `https://${s}`);
+    const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    let id = '';
+    if (host === 'youtu.be') {
+      id = u.pathname.replace(/^\/+/, '').split('/')[0];
+    } else if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+      if (u.pathname === '/watch') id = u.searchParams.get('v') || '';
+      else {
+        const parts = u.pathname.replace(/^\/+/, '').split('/');
+        if (['embed', 'shorts', 'live', 'v'].includes(parts[0])) id = parts[1] || '';
+      }
+    }
+    return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
+  } catch {
+    return '';
+  }
+}
+
+export function getPublicVideo(year) {
+  const yKey = String(Number(year) || 2026);
+  try {
+    const map = JSON.parse(localStorage.getItem(VIDEO_STORAGE_KEY) || '{}');
+    const item = map && typeof map === 'object' ? map[yKey] : null;
+    if (item && item.videoId && /^[A-Za-z0-9_-]{11}$/.test(item.videoId)) return item;
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export function savePublicVideo(year, payload) {
+  const yKey = String(Number(year) || 2026);
+  let map = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(VIDEO_STORAGE_KEY) || '{}');
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) map = raw;
+  } catch {
+    map = {};
+  }
+  if (!payload) {
+    delete map[yKey];
+    localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(map));
+    return null;
+  }
+  const videoId = parseYouTubeVideoId(payload.url || payload.videoId);
+  if (!videoId) throw new Error('Enter a valid YouTube video or live stream URL.');
+  const rec = {
+    year: Number(yKey),
+    url: String(payload.url || `https://www.youtube.com/watch?v=${videoId}`).trim(),
+    videoId,
+    title: String(payload.title || '').trim(),
+    updatedBy: String(payload.updatedBy || 'Collector').trim(),
+    updatedAt: String(payload.updatedAt || new Date().toISOString())
+  };
+  map[yKey] = rec;
+  localStorage.setItem(VIDEO_STORAGE_KEY, JSON.stringify(map));
+  return rec;
+}
+
+export function clearPublicVideo(year) {
+  return savePublicVideo(year, null);
+}
 
 export const EVENT_CATEGORIES = [
   'Pooja',

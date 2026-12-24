@@ -123,6 +123,44 @@ export async function pullEventsFromCloud(year) {
   }
 }
 
+export async function pushPublicVideoToCloud(year, videoObj) {
+  if (!navigator.onLine) return false;
+  const client = getClient();
+  if (!client) return false;
+  try {
+    const { error } = await client
+      .from('festival_events')
+      .upsert(
+        {
+          year: -Math.abs(Number(year) || 2026),
+          events: videoObj ? [videoObj] : [],
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: 'year' }
+      );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function pullPublicVideoFromCloud(year) {
+  if (!navigator.onLine) return undefined;
+  const client = getClient();
+  if (!client) return undefined;
+  try {
+    const { data, error } = await client
+      .from('festival_events')
+      .select('events')
+      .eq('year', -Math.abs(Number(year) || 2026))
+      .maybeSingle();
+    if (error || !data || !Array.isArray(data.events)) return undefined;
+    return data.events[0] || null;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Push all pending local entries (batched) to Supabase, then pull all remote entries
  * for the active year (paginated in 1,000-row pages). Protected by an in-flight mutex.
