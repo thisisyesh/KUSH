@@ -31,7 +31,7 @@
   --radius: 14px;
   --radius-sm: 10px;
   --font-sacred: 'Cinzel', 'Georgia', 'Times New Roman', serif;
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Telugu', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, sans-serif;
 }
 
 * {
@@ -1210,6 +1210,34 @@ tr.highlight-row td { background: #fef3c7 !important; }
 .yt-saved-meta { font-size: 0.74rem; color: var(--ink-3); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 
 /* Public Top Header Social Links */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.lang-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.lang-btn.active {
+  background: var(--surface);
+  color: var(--brand);
+  box-shadow: var(--shadow-xs);
+}
+
 .social-header-links { display: inline-flex; align-items: center; gap: 8px; }
 .social-header-btn {
   display: inline-flex;

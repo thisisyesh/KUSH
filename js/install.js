@@ -1,6 +1,7 @@
 // KUSH — Shared PWA Install / Add-to-Home-Screen Helper
 import { escapeHTML } from './constants.js';
 import { ICONS } from './icons.js';
+import { tr } from './i18n.js';
 
 export function isAppStandalone() {
   return window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
@@ -13,41 +14,51 @@ function isIosSafari() {
 
 /**
  * Initialize PWA home-screen install handling for a route (/, /chanda, /admin).
- * Returns { renderSlot, syncHeaderButton, triggerInstall }.
+ * Returns { renderBannerHTML, bindEvents, syncHeaderButton, refresh, triggerInstall }.
  */
 export function createInstallController({
   storageKey = 'kush_install_dismissed',
   appRoot = './',
   headerBtnId = 'pub-install-header-btn',
   slotEl = null,
+  titleKey = 'install_title_public',
+  subtitleKey = 'install_sub_public',
   title = 'Install KUSH on Home Screen',
   subtitle = 'Get a 1-tap shortcut for live festival updates',
   onUpdate = null
 } = {}) {
   let deferredPrompt = null;
   let dismissed = sessionStorage.getItem(storageKey) === '1';
-  let hint = '';
+  let hintType = '';
 
   const syncHeaderButton = () => {
     const btn = document.getElementById(headerBtnId);
     if (!btn) return;
     btn.classList.toggle('hidden', isAppStandalone());
+    const lbl = btn.querySelector('.social-label');
+    if (lbl) lbl.textContent = tr('install', 'Install');
   };
 
   const renderBannerHTML = () => {
     if (isAppStandalone() || dismissed) return '';
+    const resolvedTitle = tr(titleKey, title);
+    const resolvedSub = hintType === 'ios'
+      ? tr('install_hint_ios', 'In Safari: tap the Share button at the bottom, then choose "Add to Home Screen".')
+      : hintType === 'browser'
+        ? tr('install_hint_browser', 'In your browser menu (⋮), tap "Install app" or "Add to Home screen".')
+        : tr(subtitleKey, subtitle);
     return `
       <div class="install-banner-card" id="pub-install-banner">
         <div class="install-banner-main">
           <img src="${appRoot}assets/ganesha-icon.png?v=22" alt="KUSH" class="install-banner-icon" />
           <div class="install-banner-copy">
-            <strong>${escapeHTML(title)}</strong>
-            <span>${escapeHTML(hint || subtitle)}</span>
+            <strong>${escapeHTML(resolvedTitle)}</strong>
+            <span>${escapeHTML(resolvedSub)}</span>
           </div>
         </div>
         <div class="install-banner-actions">
           <button type="button" class="btn btn-primary btn-sm" id="pub-install-btn">
-            <span class="icon">${ICONS.download || ''}</span> Install App
+            <span class="icon">${ICONS.download || ''}</span> ${escapeHTML(tr('install_app', 'Install App'))}
           </button>
           <button type="button" class="install-banner-close" id="pub-install-dismiss" aria-label="Dismiss install prompt">✕</button>
         </div>
@@ -72,7 +83,7 @@ export function createInstallController({
         deferredPrompt = null;
         if (choice?.outcome === 'accepted') {
           dismissed = true;
-          hint = '';
+          hintType = '';
           refresh();
           return;
         }
@@ -81,9 +92,7 @@ export function createInstallController({
       }
     }
     dismissed = false;
-    hint = isIosSafari()
-      ? 'In Safari: tap the Share button at the bottom, then choose "Add to Home Screen".'
-      : 'In your browser menu (⋮), tap "Install app" or "Add to Home screen".';
+    hintType = isIosSafari() ? 'ios' : 'browser';
     refresh();
   };
 
@@ -101,14 +110,14 @@ export function createInstallController({
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
-    hint = '';
+    hintType = '';
     refresh();
   });
 
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
     dismissed = true;
-    hint = '';
+    hintType = '';
     refresh();
   });
 
@@ -119,6 +128,7 @@ export function createInstallController({
     renderBannerHTML,
     bindEvents,
     syncHeaderButton,
+    refresh,
     triggerInstall
   };
 }

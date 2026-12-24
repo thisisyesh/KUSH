@@ -1,23 +1,29 @@
 {
-  "id": "./",
-  "scope": "./",
+  "id": "/",
+  "scope": "/",
   "name": "KUSH — Festival Calendar & Updates",
   "short_name": "KUSH",
   "description": "KUSH Festival Calendar, Photo Slideshow, Videos & Live Updates.",
-  "start_url": "./",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#FAF6F0",
   "theme_color": "#7C1D1D",
   "icons": [
     {
-      "src": "./assets/ganesha-icon.png",
-      "sizes": "256x256",
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/ganesha-icon.png",
-      "sizes": "256x256",
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }

@@ -1,7 +1,8 @@
-const CACHE_NAME = 'kush-v54';
+const CACHE_NAME = 'kush-v55';
 const ASSETS = [
   './',
   './index.html',
+  './manifest.json',
   './chanda/',
   './chanda/index.html',
   './chanda/manifest.json',
@@ -9,13 +10,15 @@ const ASSETS = [
   './admin/index.html',
   './admin/manifest.json',
   './styles.css',
-  './manifest.json',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
   './assets/ganesha-icon.png',
   './assets/ganesha-banner.webp',
   './assets/ganesha-banner.png',
   './assets/upi-qr.png',
   './js/config.js',
   './js/constants.js',
+  './js/i18n.js',
   './js/festivals.js',
   './js/icons.js',
   './js/install.js',

@@ -29,6 +29,7 @@ import {
 } from './constants.js';
 import { ICONS } from './icons.js';
 import { createInstallController } from './install.js';
+import { tr, translateCategory, renderLangToggleHTML, bindLangToggle } from './i18n.js';
 import {
   appendEntry,
   getAllEntries,
@@ -286,15 +287,15 @@ function buildNav() {
     }
 
     const adminItems = [
-      { id: 'dashboard', label: 'Home', full: 'Dashboard', icon: 'home' },
-      { id: 'festivals', label: 'Festivals', full: 'Festivals & Theme', icon: 'star' },
-      { id: 'blueprint', label: 'Treasury', full: 'Treasury Control', icon: 'layers' },
-      { id: 'expenses', label: 'Expenses', full: 'Expenses', icon: 'expense' },
-      { id: 'settlements', label: 'Settle', full: 'Settlements & Roster', icon: 'members' },
-      { id: 'consolidate', label: 'Excel', full: 'Excel & Backups', icon: 'upload' },
-      { id: 'calendar', label: 'Events', full: 'Events Calendar', icon: 'calendar' },
-      { id: 'slides', label: 'Slides', full: 'Home Slideshow', icon: 'image' },
-      { id: 'audit', label: 'Audit', full: 'Audit Trail', icon: 'shield' }
+      { id: 'dashboard', label: tr('admin_nav_home', 'Home'), full: tr('admin_nav_home_full', 'Dashboard'), icon: 'home' },
+      { id: 'festivals', label: tr('admin_nav_festivals', 'Festivals'), full: tr('admin_nav_festivals_full', 'Festivals & Theme'), icon: 'star' },
+      { id: 'blueprint', label: tr('admin_nav_treasury', 'Treasury'), full: tr('admin_nav_treasury_full', 'Treasury Control'), icon: 'layers' },
+      { id: 'expenses', label: tr('admin_nav_expenses', 'Expenses'), full: tr('admin_nav_expenses_full', 'Expenses'), icon: 'expense' },
+      { id: 'settlements', label: tr('admin_nav_settle', 'Settle'), full: tr('admin_nav_settle_full', 'Settlements & Roster'), icon: 'members' },
+      { id: 'consolidate', label: tr('admin_nav_excel', 'Excel'), full: tr('admin_nav_excel_full', 'Excel & Backups'), icon: 'upload' },
+      { id: 'calendar', label: tr('admin_nav_events', 'Events'), full: tr('admin_nav_events_full', 'Events Calendar'), icon: 'calendar' },
+      { id: 'slides', label: tr('admin_nav_slides', 'Slides'), full: tr('admin_nav_slides_full', 'Home Slideshow'), icon: 'image' },
+      { id: 'audit', label: tr('admin_nav_audit', 'Audit'), full: tr('admin_nav_audit_full', 'Audit Trail'), icon: 'shield' }
     ];
 
     document.getElementById('desktop-nav').innerHTML = `
@@ -317,7 +318,7 @@ function buildNav() {
 
     const quickBtnHTML = `
       <button type="button" class="mobile-nav-quick" id="mobile-quick-pill" aria-label="Quick Entry">
-        ${iconSpan('plus')}<small>Quick</small>
+        ${iconSpan('plus')}<small>${escapeHTML(tr('quick_btn', 'Quick'))}</small>
       </button>
     `;
     const adminMid = 4;
@@ -338,10 +339,10 @@ function buildNav() {
   }
 
   const items = [
-    { id: 'chanda', label: 'Today', full: "Today's Collection", icon: 'chanda' },
-    { id: 'calendar', label: 'Events', full: 'Manage Events', icon: 'calendar' },
-    { id: 'videos', label: 'Videos', full: 'YouTube Videos', icon: 'video' },
-    { id: 'slides', label: 'Slides', full: 'Home Slideshow', icon: 'image' }
+    { id: 'chanda', label: tr('chanda_today_nav', 'Today'), full: tr('chanda_today_full', "Today's Collection"), icon: 'chanda' },
+    { id: 'calendar', label: tr('chanda_events_nav', 'Events'), full: tr('chanda_events_full', 'Manage Events'), icon: 'calendar' },
+    { id: 'videos', label: tr('chanda_videos_nav', 'Videos'), full: tr('chanda_videos_full', 'YouTube Videos'), icon: 'video' },
+    { id: 'slides', label: tr('chanda_slides_nav', 'Slides'), full: tr('chanda_slides_full', 'Home Slideshow'), icon: 'image' }
   ];
 
   if (!['chanda', 'calendar', 'videos', 'slides'].includes(state.tab)) {
@@ -356,7 +357,7 @@ function buildNav() {
 
   const quickBtnHTML = `
     <button type="button" class="mobile-nav-quick" id="mobile-quick-pill" aria-label="Quick Entry">
-      ${iconSpan('plus')}<small>Quick</small>
+      ${iconSpan('plus')}<small>${escapeHTML(tr('quick_btn', 'Quick'))}</small>
     </button>
   `;
   const chandaMid = Math.floor(items.length / 2);
@@ -1459,22 +1460,22 @@ function renderDashboard(root, embedded = false) {
 
     <div class="grid-kpi">
       <div class="card">
-        <div class="kpi-label">Chanda Collection</div>
+        <div class="kpi-label">${escapeHTML(tr('net_treasury_balance', 'Chanda Collection'))}</div>
         <div class="kpi-value">${formatINR(s.totalChanda)}</div>
         <div class="kpi-sub">${s.chanda.length} donors • ${s.vipCount} VIP (₹1,000+)</div>
       </div>
       <div class="card">
-        <div class="kpi-label">KUSH Members</div>
+        <div class="kpi-label">${escapeHTML(tr('active_donors_sponsors', 'KUSH Members'))}</div>
         <div class="kpi-value">${formatINR(s.totalMembers)}</div>
         <div class="kpi-sub">${s.members.length} contributions</div>
       </div>
       <div class="card">
-        <div class="kpi-label">Sponsors, Laddu &amp; Hundi</div>
+        <div class="kpi-label">${escapeHTML(tr('payment_mode_split', 'Sponsors, Laddu & Hundi'))}</div>
         <div class="kpi-value">${formatINR(s.totalSponsors)}</div>
         <div class="kpi-sub">${s.sponsors.length} sponsors &amp; items</div>
       </div>
       <div class="card">
-        <div class="kpi-label">Total Expenses</div>
+        <div class="kpi-label">${escapeHTML(tr('total_expenses', 'Total Expenses'))}</div>
         <div class="kpi-value text-red">${formatINR(s.totalExpenses)}</div>
         <div class="kpi-sub">${s.expenses.length} bills • ${budgetPct}% of budget</div>
       </div>
@@ -1647,21 +1648,21 @@ function renderChandaTab(root) {
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <h1 class="page-title">${escapeHTML(fest.name)} — Today's Chanda</h1>
-        <p class="page-subtitle">${escapeHTML(formatEventDateParts(ctx.today).full)} • Active collector: <strong>${escapeHTML(state.memberName || 'Select Member')}</strong></p>
+        <h1 class="page-title">${escapeHTML(fest.name)} — ${escapeHTML(tr('todays_chanda_title', "Today's Chanda"))}</h1>
+        <p class="page-subtitle">${escapeHTML(formatEventDateParts(ctx.today).full)} • ${escapeHTML(tr('active_collector', 'Active collector'))}: <strong>${escapeHTML(state.memberName || 'Select Member')}</strong></p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-secondary btn-sm" id="chanda-yt-btn">${iconSpan('video')} YouTube Video</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="chanda-show-qr-btn">Show UPI QR</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="chanda-add-exp-btn">${iconSpan('expense')} Add Expense</button>
-        <button class="btn btn-primary btn-sm" id="chanda-new-btn">${iconSpan('plus')} New Chanda</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="chanda-yt-btn">${iconSpan('video')} ${escapeHTML(tr('youtube_video_btn', 'YouTube Video'))}</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="chanda-show-qr-btn">${escapeHTML(tr('show_upi_qr', 'Show UPI QR'))}</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="chanda-add-exp-btn">${iconSpan('expense')} ${escapeHTML(tr('add_expense_btn', 'Add Expense'))}</button>
+        <button class="btn btn-primary btn-sm" id="chanda-new-btn">${iconSpan('plus')} ${escapeHTML(tr('new_chanda_btn', 'New Chanda'))}</button>
       </div>
     </div>
 
     <div class="treasury-hero">
       <div class="treasury-main">
         <div>
-          <div class="treasury-eyebrow">Today's Net Collection (${escapeHTML(formatShortDate(ctx.today))})</div>
+          <div class="treasury-eyebrow">${escapeHTML(tr('todays_net_collection', "Today's Net Collection"))} (${escapeHTML(formatShortDate(ctx.today))})</div>
           <div class="hero-balance">${formatINR(ctx.netToday)}</div>
         </div>
         <div>
@@ -1670,9 +1671,9 @@ function renderChandaTab(root) {
             <div class="flow-out" style="width:${upiPct}%;background:#991b1b;"></div>
           </div>
           <div class="hero-meta">
-            <span><strong>${ctx.activeToday.length}</strong> ${ctx.activeToday.length === 1 ? 'donor' : 'donors'} today</span>
-            <span>Cash: <strong class="text-green">${formatINR(ctx.cashToday)}</strong></span>
-            <span>UPI: <strong class="text-brand">${formatINR(ctx.upiToday)}</strong></span>
+            <span><strong>${ctx.activeToday.length}</strong> ${escapeHTML(tr('donors_today', 'donors today'))}</span>
+            <span>${escapeHTML(tr('cash', 'Cash'))}: <strong class="text-green">${formatINR(ctx.cashToday)}</strong></span>
+            <span>${escapeHTML(tr('upi', 'UPI'))}: <strong class="text-brand">${formatINR(ctx.upiToday)}</strong></span>
           </div>
         </div>
       </div>
@@ -1683,29 +1684,29 @@ function renderChandaTab(root) {
 
     <div class="grid-3">
       <div class="card">
-        <div class="kpi-label">Today's Donors</div>
+        <div class="kpi-label">${escapeHTML(tr('donors_today', "Today's Donors"))}</div>
         <div class="kpi-value">${ctx.activeToday.length}</div>
-        <div class="kpi-sub">${ctx.vipToday} VIP (₹1,000+) today</div>
+        <div class="kpi-sub">${ctx.vipToday} ${escapeHTML(tr('vip', 'VIP'))} (₹1,000+)</div>
       </div>
       <div class="card">
-        <div class="kpi-label">Cash Collected Today</div>
+        <div class="kpi-label">${escapeHTML(tr('cash_collected_today', 'Cash Collected Today'))}</div>
         <div class="kpi-value text-green">${formatINR(ctx.cashToday)}</div>
-        <div class="kpi-sub">${cashCount} cash ${cashCount === 1 ? 'receipt' : 'receipts'}</div>
+        <div class="kpi-sub">${cashCount} ${escapeHTML(tr('cash', 'cash'))}</div>
       </div>
       <div class="card">
-        <div class="kpi-label">UPI Collected Today</div>
+        <div class="kpi-label">${escapeHTML(tr('upi_collected_today', 'UPI Collected Today'))}</div>
         <div class="kpi-value">${formatINR(ctx.upiToday)}</div>
-        <div class="kpi-sub">${upiCount} UPI ${upiCount === 1 ? 'receipt' : 'receipts'}</div>
+        <div class="kpi-sub">${upiCount} ${escapeHTML(tr('upi', 'UPI'))}</div>
       </div>
     </div>
 
     <div class="grid-2">
       <div class="card">
         <div class="section-header">
-          <h3 class="section-title">Today by Collector</h3>
+          <h3 class="section-title">${escapeHTML(tr('today_by_collector', 'Today by Collector'))}</h3>
           <span class="badge badge-synced">${escapeHTML(formatShortDate(ctx.today))}</span>
         </div>
-        ${topTodayCollectors.length === 0 ? '<p class="kpi-sub">No collections recorded today yet.</p>' : topTodayCollectors.map(([m, amt], i) => `
+        ${topTodayCollectors.length === 0 ? `<p class="kpi-sub">${escapeHTML(tr('no_collections_today', 'No collections recorded today yet.'))}</p>` : topTodayCollectors.map(([m, amt], i) => `
           <div class="leaderboard-row">
             <div class="leaderboard-left">
               <span class="rank-badge ${i === 0 ? 'top1' : ''}">${i + 1}</span>
@@ -1718,8 +1719,8 @@ function renderChandaTab(root) {
 
       <div class="card">
         <div class="section-header">
-          <h3 class="section-title">Quick Collect</h3>
-          <span class="kpi-sub">Tap an amount to log today's donor</span>
+          <h3 class="section-title">${escapeHTML(tr('quick_collect', 'Quick Collect'))}</h3>
+          <span class="kpi-sub">${escapeHTML(tr('quick_collect_sub', "Tap an amount to log today's donor"))}</span>
         </div>
         <div class="chip-row" style="margin-bottom:10px;">
           ${QUICK_AMOUNTS.map((amt) => `<button type="button" class="amount-chip quick-open-chanda" data-amt="${amt}">+ ₹${amt.toLocaleString('en-IN')}</button>`).join('')}
@@ -1731,13 +1732,13 @@ function renderChandaTab(root) {
     <div class="card">
       <div class="section-header">
         <div class="segmented-bar" id="chanda-seg-filter">
-          <button class="seg-btn ${state.chandaFilter === 'all' ? 'active' : ''}" data-cf="all">All (${ctx.todayEntries.length})</button>
-          <button class="seg-btn ${state.chandaFilter === 'vip' ? 'active' : ''}" data-cf="vip">VIP (${ctx.vipToday})</button>
-          <button class="seg-btn ${state.chandaFilter === 'cash' ? 'active' : ''}" data-cf="cash">Cash (${cashCount})</button>
-          <button class="seg-btn ${state.chandaFilter === 'upi' ? 'active' : ''}" data-cf="upi">UPI (${upiCount})</button>
+          <button class="seg-btn ${state.chandaFilter === 'all' ? 'active' : ''}" data-cf="all">${escapeHTML(tr('all', 'All'))} (${ctx.todayEntries.length})</button>
+          <button class="seg-btn ${state.chandaFilter === 'vip' ? 'active' : ''}" data-cf="vip">${escapeHTML(tr('vip', 'VIP'))} (${ctx.vipToday})</button>
+          <button class="seg-btn ${state.chandaFilter === 'cash' ? 'active' : ''}" data-cf="cash">${escapeHTML(tr('cash', 'Cash'))} (${cashCount})</button>
+          <button class="seg-btn ${state.chandaFilter === 'upi' ? 'active' : ''}" data-cf="upi">${escapeHTML(tr('upi', 'UPI'))} (${upiCount})</button>
         </div>
         <div class="filter-bar">
-          <input type="search" id="chanda-search" class="form-control" placeholder="Search today's donor, mobile, collector…" value="${escapeHTML(state.chandaSearch)}" />
+          <input type="search" id="chanda-search" class="form-control" placeholder="${escapeHTML(tr('search_today_placeholder', "Search today's donor, mobile, collector…"))}" value="${escapeHTML(state.chandaSearch)}" />
         </div>
       </div>
       <div id="chanda-register-body"></div>
@@ -1786,9 +1787,9 @@ function renderEventsManager(root, { includePageHeader = false, showPublicLink =
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       ${state.chandaCalDate ? `<button type="button" class="btn btn-secondary btn-sm" id="evt-clear-date">Showing ${escapeHTML(formatEventDateParts(state.chandaCalDate).full)} ✕</button>` : ''}
       ${showPublicLink ? `<a class="btn btn-ghost btn-sm" href="${APP_ROOT}" target="_blank" rel="noopener">${iconSpan('calendar')} View Public Page</a>` : ''}
-      <button type="button" class="btn btn-secondary btn-sm" id="evt-yt-btn">${iconSpan('video')} YouTube Video</button>
-      <button type="button" class="btn btn-secondary btn-sm" id="evt-seed-btn">Load Sample Events</button>
-      <button type="button" class="btn btn-primary btn-sm" id="evt-add-btn">${iconSpan('plus')} Add Event</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="evt-yt-btn">${iconSpan('video')} ${escapeHTML(tr('youtube_video_btn', 'YouTube Video'))}</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="evt-seed-btn">${escapeHTML(tr('load_sample_events', 'Load Sample Events'))}</button>
+      <button type="button" class="btn btn-primary btn-sm" id="evt-add-btn">${iconSpan('plus')} ${escapeHTML(tr('add_event', 'Add Event'))}</button>
     </div>
   `;
 
@@ -1797,7 +1798,7 @@ function renderEventsManager(root, { includePageHeader = false, showPublicLink =
       <div class="page-head">
         <div>
           <h1 class="page-title">KUSH ${escapeHTML(fest.name)} ${state.year}</h1>
-          <p class="page-subtitle">Add, edit, or manage festival events &amp; YouTube video shown on the public page (<code>/</code>).</p>
+          <p class="page-subtitle">${escapeHTML(tr('manage_events_sub', 'Add, edit, or manage festival events & YouTube video shown on the public page (/).'))}</p>
         </div>
         ${actionButtons}
       </div>
@@ -1805,8 +1806,8 @@ function renderEventsManager(root, { includePageHeader = false, showPublicLink =
       <div class="card" style="margin-bottom:16px;">
         <div class="section-header" style="margin-bottom:0;">
           <div>
-            <h3 class="section-title">Events Calendar Manager (${allEvents.length})</h3>
-            <p class="kpi-sub">Events published here appear immediately on the public home page (<code>/</code>) for everyone.</p>
+            <h3 class="section-title">${escapeHTML(tr('admin_nav_events_full', 'Events Calendar Manager'))} (${allEvents.length})</h3>
+            <p class="kpi-sub">${escapeHTML(tr('manage_events_sub', 'Events published here appear immediately on the public home page (/) for everyone.'))}</p>
           </div>
           ${actionButtons}
         </div>
@@ -1815,20 +1816,20 @@ function renderEventsManager(root, { includePageHeader = false, showPublicLink =
 
     <div class="public-cal-layout">
       <div class="card">
-        <h3 class="section-title" style="margin-bottom:10px;">Telugu &amp; Festival Calendar</h3>
+        <h3 class="section-title" style="margin-bottom:10px;">${escapeHTML(tr('telugu_festival_cal', 'Telugu & Festival Calendar'))}</h3>
         ${buildMonthGridHTML(state.year, state.chandaCalMonth, allEvents, state.chandaCalDate)}
       </div>
 
       <div class="card">
         <div class="section-header" style="margin-bottom:14px;">
           <div>
-            <h3 class="section-title">Festival Schedule (${filtered.length})</h3>
-            <p class="kpi-sub">All times in IST • ${escapeHTML(fest.venue || 'Kummarathopu Pandal')}</p>
+            <h3 class="section-title">${escapeHTML(tr('festival_schedule', 'Festival Schedule'))} (${filtered.length})</h3>
+            <p class="kpi-sub">${escapeHTML(tr('all_times_ist', 'All times in IST • Kummarathopu Pandal'))}</p>
           </div>
           <div class="segmented-bar" id="evt-cal-cats">
-            <button type="button" class="seg-btn ${state.chandaCalCategory === 'all' ? 'active' : ''}" data-cat="all">All</button>
+            <button type="button" class="seg-btn ${state.chandaCalCategory === 'all' ? 'active' : ''}" data-cat="all">${escapeHTML(tr('all', 'All'))}</button>
             ${EVENT_CATEGORIES.map((c) => `
-              <button type="button" class="seg-btn ${state.chandaCalCategory === c ? 'active' : ''}" data-cat="${escapeHTML(c)}">${escapeHTML(c)}</button>
+              <button type="button" class="seg-btn ${state.chandaCalCategory === c ? 'active' : ''}" data-cat="${escapeHTML(c)}">${escapeHTML(translateCategory(c))}</button>
             `).join('')}
           </div>
         </div>
@@ -1836,8 +1837,8 @@ function renderEventsManager(root, { includePageHeader = false, showPublicLink =
         <div class="event-list">
           ${filtered.length === 0 ? `
             <div style="text-align:center;padding:34px 16px;color:var(--ink-3);">
-              <p>No events scheduled for this selection yet.</p>
-              ${(state.chandaCalDate || state.chandaCalCategory !== 'all') ? '<button type="button" class="btn btn-secondary btn-sm" id="evt-reset-cal" style="margin-top:10px;">Show All Events</button>' : ''}
+              <p>${escapeHTML(tr('no_events_selection', 'No events scheduled for this selection yet.'))}</p>
+              ${(state.chandaCalDate || state.chandaCalCategory !== 'all') ? `<button type="button" class="btn btn-secondary btn-sm" id="evt-reset-cal" style="margin-top:10px;">${escapeHTML(tr('show_all_events', 'Show All Events'))}</button>` : ''}
             </div>
           ` : filtered.map((e) => {
             const dp = formatEventDateParts(e.date);
@@ -1853,11 +1854,11 @@ function renderEventsManager(root, { includePageHeader = false, showPublicLink =
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                       <h4 class="event-title">${escapeHTML(e.title)}</h4>
                       ${e.featured ? '<span class="badge badge-vip">Featured</span>' : ''}
-                      <span class="badge ${categoryBadgeClass(e.category)}">${escapeHTML(e.category)}</span>
+                      <span class="badge ${categoryBadgeClass(e.category)}">${escapeHTML(translateCategory(e.category))}</span>
                     </div>
                     <div style="display:flex;gap:6px;">
-                      <button type="button" class="btn btn-secondary btn-sm btn-edit-event" data-id="${escapeHTML(e.id)}">${iconSpan('edit')} Edit</button>
-                      <button type="button" class="btn btn-ghost btn-sm btn-del-event" data-id="${escapeHTML(e.id)}" title="Delete Event">${iconSpan('trash')}</button>
+                      <button type="button" class="btn btn-secondary btn-sm btn-edit-event" data-id="${escapeHTML(e.id)}">${iconSpan('edit')} ${escapeHTML(tr('edit_btn', 'Edit'))}</button>
+                      <button type="button" class="btn btn-ghost btn-sm btn-del-event" data-id="${escapeHTML(e.id)}" title="${escapeHTML(tr('remove_btn', 'Delete Event'))}">${iconSpan('trash')}</button>
                     </div>
                   </div>
                   <div class="event-meta">
@@ -2947,11 +2948,11 @@ function renderAdminTab(root) {
         <div style="display:inline-flex;padding:12px;border-radius:12px;background:var(--brand-soft);color:var(--brand);margin-bottom:12px;">
           ${iconSpan('lock')}
         </div>
-        <h2 class="section-title" style="margin-bottom:6px;">Admin Access</h2>
-        <p class="page-subtitle" style="margin-bottom:18px;">Enter the admin password to open the Command Center.</p>
+        <h2 class="section-title" style="margin-bottom:6px;">${escapeHTML(tr('admin_login_title', 'Admin Access'))}</h2>
+        <p class="page-subtitle" style="margin-bottom:18px;">${escapeHTML(tr('admin_login_sub', 'Enter the admin password to open the Command Center.'))}</p>
         <form id="admin-password-form" style="display:flex;flex-direction:column;gap:12px;">
-          <input type="password" name="password" class="form-control" placeholder="Enter admin password" autocomplete="current-password" required autofocus />
-          <button type="submit" class="btn btn-primary full-width">Unlock Admin</button>
+          <input type="password" name="password" class="form-control" placeholder="${escapeHTML(tr('admin_password_label', 'Enter admin password'))}" autocomplete="current-password" required autofocus />
+          <button type="submit" class="btn btn-primary full-width">${escapeHTML(tr('unlock_admin', 'Unlock Admin'))}</button>
         </form>
       </div>
     `;
@@ -2979,16 +2980,16 @@ function renderAdminTab(root) {
     </div>
     <div class="page-head no-print">
       <div>
-        <h1 class="page-title">Admin Command Center</h1>
-        <p class="page-subtitle">Live Festival: <strong>${escapeHTML(getActiveFestival().name)}</strong> • Treasury, collector settlements, Excel consolidation &amp; audit</p>
+        <h1 class="page-title">${escapeHTML(tr('admin_title', 'Admin Command Center'))}</h1>
+        <p class="page-subtitle">${escapeHTML(tr('live_festival_label', 'Live Festival'))}: <strong>${escapeHTML(getActiveFestival().name)}</strong> • ${escapeHTML(tr('admin_sub', 'Treasury, collector settlements, Excel consolidation & audit'))}</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-secondary btn-sm" id="admin-live-fest-btn">${iconSpan('star')} Live: ${escapeHTML(getActiveFestival().name)}</button>
-        <button class="btn btn-primary btn-sm" id="admin-add-exp-btn">${iconSpan('expense')} + Expense</button>
-        <button class="btn btn-secondary btn-sm" id="admin-change-pwd-btn">${iconSpan('lock')} Change Password</button>
-        <button class="btn btn-secondary btn-sm" id="admin-print-btn">${iconSpan('print')} Print Report</button>
-        <button class="btn btn-secondary btn-sm" id="admin-master-export">${iconSpan('download')} Master Excel</button>
-        <button class="btn btn-ghost btn-sm" id="admin-logout-btn">${iconSpan('lock')} Logout</button>
+        <button class="btn btn-secondary btn-sm" id="admin-live-fest-btn">${iconSpan('star')} ${escapeHTML(tr('live_festival_label', 'Live'))}: ${escapeHTML(getActiveFestival().name)}</button>
+        <button class="btn btn-primary btn-sm" id="admin-add-exp-btn">${iconSpan('expense')} + ${escapeHTML(tr('admin_nav_expenses', 'Expense'))}</button>
+        <button class="btn btn-secondary btn-sm" id="admin-change-pwd-btn">${iconSpan('lock')} ${escapeHTML(tr('change_password', 'Change Password'))}</button>
+        <button class="btn btn-secondary btn-sm" id="admin-print-btn">${iconSpan('print')} ${escapeHTML(tr('print_report', 'Print Report'))}</button>
+        <button class="btn btn-secondary btn-sm" id="admin-master-export">${iconSpan('download')} ${escapeHTML(tr('master_excel', 'Master Excel'))}</button>
+        <button class="btn btn-ghost btn-sm" id="admin-logout-btn">${iconSpan('lock')} ${escapeHTML(tr('logout', 'Logout'))}</button>
       </div>
     </div>
 
@@ -4075,10 +4076,10 @@ function openPublicVideoModal() {
 }
 
 function openCollectorQuickMenu() {
-  openModal('Quick Entry', `
+  openModal(tr('quick_entry', 'Quick Entry'), `
     <div style="display:flex;flex-direction:column;gap:10px;">
-      <button class="btn btn-primary full-width" id="cq-chanda">${iconSpan('chanda')} New Chanda Collection</button>
-      <button class="btn btn-secondary full-width" id="cq-expense">${iconSpan('expense')} Add Expense</button>
+      <button class="btn btn-primary full-width" id="cq-chanda">${iconSpan('chanda')} ${escapeHTML(tr('new_chanda_collection', 'New Chanda Collection'))}</button>
+      <button class="btn btn-secondary full-width" id="cq-expense">${iconSpan('expense')} ${escapeHTML(tr('add_expense_btn', 'Add Expense'))}</button>
     </div>
   `);
   document.getElementById('cq-chanda').onclick = () => { closeModal(); openChandaDrawer(); };
@@ -4128,17 +4129,32 @@ document.getElementById('btn-quick-chanda')?.addEventListener('click', () => ope
 document.getElementById('btn-quick-expense')?.addEventListener('click', openExpenseDrawer);
 document.getElementById('btn-quick-transfer')?.addEventListener('click', () => openTransferDrawer());
 
+function renderAppLangSlot(installCtl) {
+  const slot = document.getElementById('app-lang-slot');
+  if (!slot) return;
+  slot.innerHTML = renderLangToggleHTML('app');
+  bindLangToggle(slot, () => {
+    installCtl?.refresh();
+    buildNav();
+    updateUserLabels();
+    renderCurrentTab();
+  });
+}
+
 (async function init() {
-  createInstallController({
+  const installCtl = createInstallController({
     storageKey: isAdminRoute ? 'kush_install_dismissed_admin' : 'kush_install_dismissed_chanda',
     appRoot: APP_ROOT,
     headerBtnId: 'app-install-header-btn',
     slotEl: document.getElementById('app-install-slot'),
+    titleKey: isAdminRoute ? 'install_title_admin' : 'install_title_chanda',
+    subtitleKey: isAdminRoute ? 'install_sub_admin' : 'install_sub_chanda',
     title: isAdminRoute ? 'Install KUSH Admin App' : 'Install KUSH Chanda App',
     subtitle: isAdminRoute
       ? 'Add Admin Command Center shortcut to your home screen'
       : 'Add Chanda Collector shortcut for fast offline receipts & uploads'
   });
+  renderAppLangSlot(installCtl);
   const gotSyncLink = consumeSyncLinkParam();
   applyFestivalTheme(getActiveFestival());
   buildNav();

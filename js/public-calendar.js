@@ -3,6 +3,7 @@ import { escapeHTML, getFestivalYears } from './constants.js';
 import { ICONS } from './icons.js';
 import { createInstallController } from './install.js';
 import { getTeluguDayInfo } from './telugu-calendar.js';
+import { tr, translateCategory, translateTeluguText, renderLangToggleHTML, bindLangToggle } from './i18n.js';
 import {
   getActiveFestival,
   saveFestivals,
@@ -51,6 +52,8 @@ const installCtl = createInstallController({
   storageKey: 'kush_install_dismissed_public',
   appRoot: APP_ROOT,
   headerBtnId: 'pub-install-header-btn',
+  titleKey: 'install_title_public',
+  subtitleKey: 'install_sub_public',
   title: 'Install KUSH on Home Screen',
   subtitle: 'Get a 1-tap shortcut for live festival photos, videos & schedule',
   onUpdate: () => render()
@@ -74,11 +77,22 @@ function populateYears() {
   sel.value = String(state.year);
 }
 
+function renderLangSlot() {
+  const slot = document.getElementById('pub-lang-slot');
+  if (!slot) return;
+  slot.innerHTML = renderLangToggleHTML('pub');
+  bindLangToggle(slot, () => {
+    installCtl.syncHeaderButton();
+    render();
+  });
+}
+
 function render() {
+  renderLangSlot();
   const fest = getActiveFestival();
   state.festivalId = fest.id;
   applyFestivalTheme(fest);
-  document.title = `KUSH — ${fest.name} Events Calendar`;
+  document.title = `KUSH — ${fest.name} ${tr('events_calendar', 'Events Calendar')}`;
 
   const subEl = document.querySelector('.public-brand .brand-sub');
   if (subEl) subEl.textContent = fest.name;
@@ -150,10 +164,10 @@ function render() {
       <div class="card video-feature-card">
         <div class="video-sec-head">
           <div>
-            <h3 class="section-title">${iconSpan('video')} ${escapeHTML(fest.name)} Videos</h3>
-            <p class="kpi-sub">Shared by KUSH Team • Tap any video to watch on YouTube</p>
+            <h3 class="section-title">${iconSpan('video')} ${escapeHTML(fest.name)} ${escapeHTML(tr('festival_videos', 'Videos'))}</h3>
+            <p class="kpi-sub">${escapeHTML(tr('tap_watch_yt', 'Shared by KUSH Team • Tap any video to watch on YouTube'))}</p>
           </div>
-          <span class="badge badge-brand">${videos.length === 1 ? 'YouTube' : `${videos.length} Videos`}</span>
+          <span class="badge badge-brand">${videos.length === 1 ? 'YouTube' : `${videos.length} ${escapeHTML(tr('videos_word', 'Videos'))}`}</span>
         </div>
         <div class="video-gallery-grid ${videos.length > 1 ? 'multi' : ''}">
           ${videos.map((v, idx) => {
@@ -184,32 +198,32 @@ function render() {
                 </div>
                 <div class="video-item-footer">
                   <div class="video-item-title">${escapeHTML(titleText)}</div>
-                  <span class="video-watch-chip">Watch ↗</span>
+                  <span class="video-watch-chip">${escapeHTML(tr('watch_yt_chip', 'Watch ↗'))}</span>
                 </div>
               </a>
             `;
           }).join('')}
         </div>
-        ${videos.length > 1 ? `<div class="video-swipe-hint">Swipe sideways for more videos →</div>` : ''}
+        ${videos.length > 1 ? `<div class="video-swipe-hint">${escapeHTML(tr('swipe_more_videos', 'Swipe sideways for more videos →'))}</div>` : ''}
       </div>
     ` : ''}
 
     <div class="public-cal-layout">
       <div class="card">
-        <h3 class="section-title" style="margin-bottom:10px;">Telugu &amp; Festival Calendar</h3>
+        <h3 class="section-title" style="margin-bottom:10px;">${escapeHTML(tr('telugu_festival_cal', 'Telugu & Festival Calendar'))}</h3>
         ${buildMonthGridHTML(state.year, state.monthIndex, allEvents, state.selectedDate)}
       </div>
 
       <div class="card">
         <div class="section-header" style="margin-bottom:14px;">
           <div>
-            <h3 class="section-title">Festival Schedule (${filtered.length})</h3>
-            <p class="kpi-sub">All times in IST • ${escapeHTML(fest.venue || 'Kummarathopu Pandal')}</p>
+            <h3 class="section-title">${escapeHTML(tr('festival_schedule', 'Festival Schedule'))} (${filtered.length})</h3>
+            <p class="kpi-sub">${escapeHTML(tr('all_times_ist', 'All times in IST • Kummarathopu Pandal'))}</p>
           </div>
           <div class="segmented-bar" id="pub-cat-filter">
-            <button type="button" class="seg-btn ${state.category === 'all' ? 'active' : ''}" data-cat="all">All</button>
+            <button type="button" class="seg-btn ${state.category === 'all' ? 'active' : ''}" data-cat="all">${escapeHTML(tr('all', 'All'))}</button>
             ${EVENT_CATEGORIES.map((c) => `
-              <button type="button" class="seg-btn ${state.category === c ? 'active' : ''}" data-cat="${escapeHTML(c)}">${escapeHTML(c)}</button>
+              <button type="button" class="seg-btn ${state.category === c ? 'active' : ''}" data-cat="${escapeHTML(c)}">${escapeHTML(translateCategory(c))}</button>
             `).join('')}
           </div>
         </div>
@@ -218,10 +232,10 @@ function render() {
           ${filtered.length === 0 ? `
             <div style="text-align:center;padding:36px 16px;color:var(--ink-3);">
               ${state.selectedDate && getTeluguDayInfo(state.selectedDate).hasAny ? `
-                <p style="font-weight:700;color:var(--brand);margin-bottom:6px;">${escapeHTML(getTeluguDayInfo(state.selectedDate).labels.join(' • '))}</p>
-                <p>No KUSH Pandal event added on this date yet.</p>
-              ` : '<p>No events scheduled for this selection yet.</p>'}
-              ${(state.selectedDate || state.category !== 'all') ? '<button type="button" class="btn btn-secondary btn-sm" id="reset-pub-filters" style="margin-top:10px;">Show All Events</button>' : ''}
+                <p style="font-weight:700;color:var(--brand);margin-bottom:6px;">${escapeHTML(getTeluguDayInfo(state.selectedDate).labels.map((l) => translateTeluguText(l)).join(' • '))}</p>
+                <p>${escapeHTML(tr('no_pandal_event_day', 'No KUSH Pandal event added on this date yet.'))}</p>
+              ` : `<p>${escapeHTML(tr('no_events_selection', 'No events scheduled for this selection yet.'))}</p>`}
+              ${(state.selectedDate || state.category !== 'all') ? `<button type="button" class="btn btn-secondary btn-sm" id="reset-pub-filters" style="margin-top:10px;">${escapeHTML(tr('show_all_events', 'Show All Events'))}</button>` : ''}
             </div>
           ` : filtered.map((e) => {
             const dp = formatEventDateParts(e.date);
@@ -235,7 +249,7 @@ function render() {
                 <div class="event-body">
                   <div class="event-top">
                     <h4 class="event-title">${escapeHTML(e.title)}</h4>
-                    <span class="badge ${categoryBadgeClass(e.category)}">${escapeHTML(e.category)}</span>
+                    <span class="badge ${categoryBadgeClass(e.category)}">${escapeHTML(translateCategory(e.category))}</span>
                   </div>
                   <div class="event-meta">
                     ${e.time ? `<span>${iconSpan('clock')} ${escapeHTML(e.time)}</span>` : ''}

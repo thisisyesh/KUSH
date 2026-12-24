@@ -1,6 +1,14 @@
 // KUSH — Shared Events Calendar Storage & Helpers
 import { escapeHTML, generateUUID, todayISO } from './constants.js';
 import { getTeluguMonthMeta, getTeluguDayInfo, getTeluguMonthEntries, getTeluguDailyTimings } from './telugu-calendar.js';
+import {
+  tr,
+  formatMonthTitleBilingual,
+  getWeekdayLabelsBilingual,
+  translateVaaram,
+  translateSamvatsaram,
+  translateTeluguText
+} from './i18n.js';
 
 const EVENTS_STORAGE_KEY = 'kush_events_v1';
 const VIDEO_STORAGE_KEY = 'kush_public_video_v1';
@@ -467,7 +475,7 @@ export function buildMonthGridHTML(year, monthIndex, events, selectedDate = '') 
   const first = new Date(year, monthIndex, 1);
   const startDow = first.getDay();
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-  const monthLabel = first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  const monthLabel = formatMonthTitleBilingual(first);
   const todayStr = todayISO();
   const tMeta = getTeluguMonthMeta(year, monthIndex);
   const tEntries = getTeluguMonthEntries(year, monthIndex);
@@ -480,7 +488,7 @@ export function buildMonthGridHTML(year, monthIndex, events, selectedDate = '') 
     countByDate[e.date] = (countByDate[e.date] || 0) + 1;
   });
 
-  const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const weekdays = getWeekdayLabelsBilingual();
   const cells = [];
   for (let i = 0; i < startDow; i++) {
     cells.push('<div class="cal-cell cal-empty"></div>');
@@ -504,9 +512,9 @@ export function buildMonthGridHTML(year, monthIndex, events, selectedDate = '') 
     ].filter(Boolean).join(' ');
 
     const tip = [
-      isToday ? 'Today' : '',
-      count > 0 ? `${count} Pandal ${count === 1 ? 'Event' : 'Events'}` : '',
-      ...tInfo.labels
+      isToday ? tr('today', 'Today') : '',
+      count > 0 ? `${count} ${tr('legend_kush_event', 'KUSH Event')}` : '',
+      ...tInfo.labels.map((l) => translateTeluguText(l))
     ].filter(Boolean).join(' • ');
 
     cells.push(`
@@ -529,75 +537,75 @@ export function buildMonthGridHTML(year, monthIndex, events, selectedDate = '') 
         <button type="button" class="btn btn-ghost btn-sm" id="cal-prev-month" aria-label="Previous month">‹</button>
         <div style="text-align:center;">
           <strong class="cal-month-title">${escapeHTML(monthLabel)}</strong>
-          ${tMeta.supported ? `<div class="cal-telugu-sub">${escapeHTML(tMeta.masam)}</div>` : ''}
+          ${tMeta.supported ? `<div class="cal-telugu-sub">${escapeHTML(translateTeluguText(tMeta.masam))}</div>` : ''}
         </div>
         <div style="display:flex;align-items:center;gap:2px;">
-          ${!isShowingTodayMonth ? `<button type="button" class="btn btn-ghost btn-sm" id="cal-jump-today" title="Jump to Today">Today</button>` : ''}
+          ${!isShowingTodayMonth ? `<button type="button" class="btn btn-ghost btn-sm" id="cal-jump-today" title="${escapeHTML(tr('today', 'Today'))}">${escapeHTML(tr('today', 'Today'))}</button>` : ''}
           <button type="button" class="btn btn-ghost btn-sm" id="cal-next-month" aria-label="Next month">›</button>
         </div>
       </div>
-      ${tMeta.supported ? `<div class="cal-samvatsaram-pill">${escapeHTML(tMeta.samvatsaram)}</div>` : ''}
+      ${tMeta.supported ? `<div class="cal-samvatsaram-pill">${escapeHTML(translateSamvatsaram(tMeta.samvatsaram))}</div>` : ''}
       <div class="cal-grid">
         ${weekdays.map((w) => `<div class="cal-wd">${w}</div>`).join('')}
         ${cells.join('')}
       </div>
       <div class="cal-legend">
-        <span><i class="cal-dot cal-dot-fest"></i> Festival</span>
-        <span><i class="cal-dot cal-dot-event"></i> KUSH Event</span>
-        <span><i class="cal-dot cal-dot-pournami"></i> Pournami</span>
-        <span><i class="cal-dot cal-dot-amavasya"></i> Amavasya</span>
-        <span><i class="cal-dot cal-dot-ekadashi"></i> Ekadashi</span>
+        <span><i class="cal-dot cal-dot-fest"></i> ${escapeHTML(tr('legend_festival', 'Festival'))}</span>
+        <span><i class="cal-dot cal-dot-event"></i> ${escapeHTML(tr('legend_kush_event', 'KUSH Event'))}</span>
+        <span><i class="cal-dot cal-dot-pournami"></i> ${escapeHTML(tr('legend_pournami', 'Pournami'))}</span>
+        <span><i class="cal-dot cal-dot-amavasya"></i> ${escapeHTML(tr('legend_amavasya', 'Amavasya'))}</span>
+        <span><i class="cal-dot cal-dot-ekadashi"></i> ${escapeHTML(tr('legend_ekadashi', 'Ekadashi'))}</span>
       </div>
 
       ${dailyTimings ? `
         <div class="cal-daily-panchang" id="cal-daily-panchang">
           <div class="cal-panchang-top">
             <div>
-              <div class="cal-panchang-badge">${focusDate === todayStr ? "Today's Panchangam" : 'Selected Day Panchangam'}</div>
-              <div class="cal-panchang-date">${escapeHTML(dailyTimings.weekdayLabel)} • ${escapeHTML(dailyTimings.vaaram)}</div>
-              ${dailyTimings.masam ? `<div class="kpi-sub">${escapeHTML(dailyTimings.masam)}</div>` : ''}
+              <div class="cal-panchang-badge">${escapeHTML(focusDate === todayStr ? tr('todays_panchangam', "Today's Panchangam") : tr('selected_day_panchangam', 'Selected Day Panchangam'))}</div>
+              <div class="cal-panchang-date">${escapeHTML(dailyTimings.weekdayLabel)} • ${escapeHTML(translateVaaram(dailyTimings.vaaram))}</div>
+              ${dailyTimings.masam ? `<div class="kpi-sub">${escapeHTML(translateTeluguText(dailyTimings.masam))}</div>` : ''}
             </div>
           </div>
           ${dailyTimings.info.hasAny ? `
-            <div class="cal-panchang-tithi">${escapeHTML(dailyTimings.info.labels.join(' • '))}</div>
+            <div class="cal-panchang-tithi">${escapeHTML(dailyTimings.info.labels.map((l) => translateTeluguText(l)).join(' • '))}</div>
           ` : ''}
           <div class="panchang-timing-grid">
             <div class="panchang-timing-box is-avoid">
-              <span>Rahukalam</span>
+              <span>${escapeHTML(tr('rahukalam', 'Rahukalam'))}</span>
               <strong>${escapeHTML(dailyTimings.rahukalam)}</strong>
             </div>
             <div class="panchang-timing-box is-avoid">
-              <span>Yamagandam</span>
+              <span>${escapeHTML(tr('yamagandam', 'Yamagandam'))}</span>
               <strong>${escapeHTML(dailyTimings.yamagandam)}</strong>
             </div>
             <div class="panchang-timing-box">
-              <span>Gulika Kalam</span>
+              <span>${escapeHTML(tr('gulika_kalam', 'Gulika Kalam'))}</span>
               <strong>${escapeHTML(dailyTimings.gulikakalam)}</strong>
             </div>
             <div class="panchang-timing-box is-avoid">
-              <span>Durmuhurtam</span>
+              <span>${escapeHTML(tr('durmuhurtam', 'Durmuhurtam'))}</span>
               <strong>${escapeHTML(dailyTimings.durmuhurtam)}</strong>
             </div>
             <div class="panchang-timing-box is-good">
-              <span>Abhijit Muhurtham</span>
-              <strong>${escapeHTML(dailyTimings.abhijit)}</strong>
+              <span>${escapeHTML(tr('abhijit_muhurtam', 'Abhijit Muhurtham'))}</span>
+              <strong>${escapeHTML(dailyTimings.abhijit === 'Not Observed' ? tr('not_observed', 'Not Observed') : dailyTimings.abhijit)}</strong>
             </div>
             <div class="panchang-timing-box is-good">
-              <span>Brahma Muhurtham</span>
+              <span>${escapeHTML(tr('brahma_muhurtam', 'Brahma Muhurtham'))}</span>
               <strong>${escapeHTML(dailyTimings.brahmaMuhurtham)}</strong>
             </div>
           </div>
-          <div class="cal-panchang-note">Standard 6:00 AM sunrise (IST)</div>
+          <div class="cal-panchang-note">${escapeHTML(tr('standard_sunrise_note', 'Standard 6:00 AM sunrise (IST)'))}</div>
         </div>
       ` : ''}
 
       ${tEntries.length > 0 ? `
         <div class="cal-panchang-list">
-          <div class="cal-panchang-head">Telugu Panchangam • ${escapeHTML(first.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }))}</div>
+          <div class="cal-panchang-head">${escapeHTML(tr('telugu_panchangam', 'Telugu Panchangam'))} • ${escapeHTML(monthLabel)}</div>
           ${tEntries.map((item) => `
             <button type="button" class="cal-panchang-row ${selectedDate === item.date ? 'active' : ''}" data-cal-date="${escapeHTML(item.date)}">
               <span class="cal-panchang-day cal-kind-${escapeHTML(item.kind)}">${String(item.dayNum).padStart(2, '0')}</span>
-              <span class="cal-panchang-label">${escapeHTML(item.labels.join(' • '))}</span>
+              <span class="cal-panchang-label">${escapeHTML(item.labels.map((l) => translateTeluguText(l)).join(' • '))}</span>
             </button>
           `).join('')}
         </div>
