@@ -302,6 +302,9 @@ function buildNav() {
       <a class="nav-item" href="${APP_ROOT}" style="text-decoration:none;">
         ${iconSpan('calendar')}<span>Public Calendar (/)</span>
       </a>
+      <button type="button" class="nav-item" id="nav-admin-logout">
+        ${iconSpan('lock')}<span>Logout</span>
+      </button>
     `;
 
     document.getElementById('mobile-nav').innerHTML = adminItems.map((it) => `
@@ -317,6 +320,7 @@ function buildNav() {
         renderCurrentTab();
       });
     });
+    document.getElementById('nav-admin-logout')?.addEventListener('click', logoutAdmin);
     return;
   }
 
@@ -2838,6 +2842,16 @@ function renderMembersLists() {
 // ============================================================================
 // ADMIN COMMAND CENTER
 // ============================================================================
+function logoutAdmin() {
+  state.adminUnlocked = false;
+  state.adminSubTab = 'dashboard';
+  sessionStorage.removeItem('kush_admin_unlocked');
+  closeModal();
+  buildNav();
+  renderCurrentTab();
+  showToast('Logged out of Admin');
+}
+
 function getAdminPassword() {
   return localStorage.getItem(ADMIN_PASSWORD_KEY) || DEFAULT_ADMIN_PASSWORD;
 }
@@ -2933,6 +2947,7 @@ function renderAdminTab(root) {
         <button class="btn btn-secondary btn-sm" id="admin-change-pwd-btn">${iconSpan('lock')} Change Password</button>
         <button class="btn btn-secondary btn-sm" id="admin-print-btn">${iconSpan('print')} Print Report</button>
         <button class="btn btn-secondary btn-sm" id="admin-master-export">${iconSpan('download')} Master Excel</button>
+        <button class="btn btn-ghost btn-sm" id="admin-logout-btn">${iconSpan('lock')} Logout</button>
       </div>
     </div>
 
@@ -2946,6 +2961,7 @@ function renderAdminTab(root) {
   });
   document.getElementById('admin-add-exp-btn').addEventListener('click', openExpenseDrawer);
   document.getElementById('admin-change-pwd-btn').addEventListener('click', openChangePasswordModal);
+  document.getElementById('admin-logout-btn').addEventListener('click', logoutAdmin);
   document.getElementById('admin-print-btn').addEventListener('click', () => window.print());
   document.getElementById('admin-master-export').addEventListener('click', () => {
     const file = exportLedgerToExcel(state.entries, state.year, 'KUSH_ADMIN_MASTER', getActiveFestival().name);

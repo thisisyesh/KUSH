@@ -111,9 +111,9 @@
     if ('serviceWorker' in navigator) {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '46') return;
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '47') return;
         reloading = true;
-        sessionStorage.setItem('kush_sw_reloaded', '46');
+        sessionStorage.setItem('kush_sw_reloaded', '47');
         window.location.reload();
       });
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});
