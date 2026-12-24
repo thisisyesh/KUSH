@@ -1331,12 +1331,12 @@ tr.highlight-row td { background: #fef3c7 !important; }
   .mobile-quick-pill { display: inline-flex; }
   .topbar { padding: 10px 14px; }
   .app-install-slot { padding: 14px 14px 0; }
-  .content { padding: 14px 14px 116px; }
+  .content { padding: 14px 14px 124px; }
   .treasury-hero { grid-template-columns: 1fr; }
   .treasury-art { display: none; }
   .treasury-main { padding: 18px; }
   .hero-balance { font-size: 2rem; }
-  .toast-container { top: auto; bottom: calc(78px + env(safe-area-inset-bottom)); left: 14px; right: 14px; max-width: none; }
+  .toast-container { top: auto; bottom: calc(116px + env(safe-area-inset-bottom)); left: 14px; right: 14px; max-width: none; }
   .modal-backdrop { align-items: flex-end; padding: 0; }
   .modal-sheet { border-radius: 22px 22px 0 0; max-width: 100%; }
   .sheet-handle { display: block; }
