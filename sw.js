@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kush-v44';
+const CACHE_NAME = 'kush-v45';
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const ASSETS = [
   './styles.css',
   './manifest.json',
   './assets/ganesha-icon.png',
+  './assets/ganesha-banner.webp',
   './assets/ganesha-banner.png',
   './assets/upi-qr.png',
   './js/config.js',
@@ -42,7 +43,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-first with offline cache fallback; regex matches both root (/) and GitHub Pages subpaths (/repo/)
+// Fast tiered caching: Cache-First for immutable assets/vendor, Stale-While-Revalidate for JS/CSS, Network-First for HTML
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) {
@@ -50,6 +51,40 @@ self.addEventListener('fetch', (event) => {
   }
 
   const isNavigate = event.request.mode === 'navigate';
+  if (!isNavigate && (url.pathname.includes('/assets/') || url.pathname.includes('/vendor/'))) {
+    event.respondWith(
+      caches.match(event.request, { ignoreSearch: true }).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return res;
+        });
+      })
+    );
+    return;
+  }
+
+  if (!isNavigate && (url.pathname.includes('/js/') || url.pathname.endsWith('.css'))) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        const net = fetch(event.request)
+          .then((res) => {
+            if (res && res.status === 200) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || net;
+      })
+    );
+    return;
+  }
+
   const fallback = isNavigate
     ? (/(?:^|\/)admin(?:\/|$)/.test(url.pathname)
       ? './admin/index.html'
@@ -57,7 +92,7 @@ self.addEventListener('fetch', (event) => {
     : event.request;
 
   event.respondWith(
-    fetch(event.request, { cache: 'no-store' })
+    fetch(event.request)
       .then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();

@@ -2137,7 +2137,7 @@ function renderSlidesManager(root, { includePageHeader = false } = {}) {
           ${slides.map((s, idx) => `
             <article class="yt-saved-card" data-slide-id="${escapeHTML(s.id)}">
               <div class="slide-preview-wrap">
-                <img src="${escapeHTML(s.dataUrl)}" alt="${escapeHTML(s.caption || `Slide ${idx + 1}`)}" />
+                <img src="${escapeHTML(s.dataUrl)}" alt="${escapeHTML(s.caption || `Slide ${idx + 1}`)}" loading="lazy" decoding="async" />
               </div>
               <div class="yt-saved-body">
                 <div style="display:flex;gap:6px;align-items:center;">
@@ -2173,21 +2173,28 @@ function renderSlidesManager(root, { includePageHeader = false } = {}) {
     if (files.length === 0) return;
     const statusEl = document.getElementById('slides-upload-status');
     const batchCaption = document.getElementById('slide-batch-caption')?.value?.trim() || '';
-    if (statusEl) statusEl.textContent = `Optimizing ${files.length} photo(s)…`;
+    if (statusEl) statusEl.textContent = `Compressing ${files.length} photo(s)…`;
     const uploadedBy = state.memberName || (isAdminRoute ? 'Admin' : 'Collector');
-    const newItems = [];
-    for (const file of files) {
-      try {
+
+    let totalRaw = 0;
+    let totalComp = 0;
+    const results = await Promise.allSettled(
+      files.map(async (file) => {
+        totalRaw += file.size || 0;
         const dataUrl = await compressImageFileToDataUrl(file);
-        newItems.push({ dataUrl, caption: batchCaption, uploadedBy });
-      } catch (err) {
-        showToast(err.message || `Skipped ${file.name}`);
-      }
-    }
+        totalComp += Math.round(dataUrl.length * 0.75);
+        return { dataUrl, caption: batchCaption, uploadedBy };
+      })
+    );
+    const newItems = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+    const failedCount = results.length - newItems.length;
+    if (failedCount > 0) showToast(`Skipped ${failedCount} unsupported file(s)`);
     if (newItems.length > 0) {
       const updated = addHeroSlides(state.year, newItems, state.festivalId);
       pushHeroSlidesToCloud(state.year, updated, state.festivalId);
-      showToast(`Added ${newItems.length} photo${newItems.length === 1 ? '' : 's'} to main page slideshow (/)`);
+      const rawMB = (totalRaw / (1024 * 1024)).toFixed(1);
+      const compKB = Math.max(1, Math.round(totalComp / 1024));
+      showToast(`Added ${newItems.length} photo${newItems.length === 1 ? '' : 's'} (${rawMB} MB → ${compKB} KB)`);
     }
     rerender();
   });

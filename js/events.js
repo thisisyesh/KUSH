@@ -548,36 +548,81 @@ export function saveHeroSlides(year, list, festivalId = 'ganesh') {
   return clean;
 }
 
-export function compressImageFileToDataUrl(file, maxWidth = 1400, quality = 0.82) {
-  return new Promise((resolve, reject) => {
-    if (!file || !file.type || !file.type.startsWith('image/')) {
-      reject(new Error('Please select valid image files (JPG, PNG, WebP).'));
-      return;
+let _webpSupport;
+function getPreferredImageMime() {
+  if (_webpSupport === undefined) {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 2;
+      c.height = 2;
+      _webpSupport = c.toDataURL('image/webp').startsWith('data:image/webp');
+    } catch {
+      _webpSupport = false;
     }
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error(`Could not read ${file.name || 'image'}`));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error(`Unsupported image format: ${file.name || 'file'}`));
-      img.onload = () => {
-        const w = img.naturalWidth || img.width || 1200;
-        const h = img.naturalHeight || img.height || 675;
-        const scale = w > maxWidth ? maxWidth / w : 1;
-        const targetW = Math.max(1, Math.round(w * scale));
-        const targetH = Math.max(1, Math.round(h * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = targetW;
-        canvas.height = targetH;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, targetW, targetH);
-        ctx.drawImage(img, 0, 0, targetW, targetH);
-        resolve(canvas.toDataURL('image/jpeg', quality));
-      };
-      img.src = String(reader.result || '');
-    };
-    reader.readAsDataURL(file);
-  });
+  }
+  return _webpSupport ? 'image/webp' : 'image/jpeg';
+}
+
+export async function compressImageFileToDataUrl(file, maxWidth = 1080, quality = 0.78) {
+  if (!file || !file.type || !file.type.startsWith('image/')) {
+    throw new Error('Please select valid image files (JPG, PNG, WebP).');
+  }
+
+  let bitmap = null;
+  let fallbackImg = null;
+  let objectUrl = '';
+  try {
+    if (typeof createImageBitmap === 'function') {
+      bitmap = await createImageBitmap(file);
+    }
+  } catch {
+    bitmap = null;
+  }
+
+  try {
+    let srcW = bitmap?.width || 0;
+    let srcH = bitmap?.height || 0;
+
+    if (!bitmap) {
+      objectUrl = URL.createObjectURL(file);
+      fallbackImg = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error(`Unsupported image format: ${file.name || 'file'}`));
+        img.src = objectUrl;
+      });
+      srcW = fallbackImg.naturalWidth || fallbackImg.width || 1200;
+      srcH = fallbackImg.naturalHeight || fallbackImg.height || 675;
+    }
+
+    const maxHeight = 760;
+    const scale = Math.min(1, maxWidth / Math.max(1, srcW), maxHeight / Math.max(1, srcH));
+    const targetW = Math.max(1, Math.round(srcW * scale));
+    const targetH = Math.max(1, Math.round(srcH * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, targetW, targetH);
+    ctx.drawImage(bitmap || fallbackImg, 0, 0, targetW, targetH);
+
+    const mime = getPreferredImageMime();
+    const maxDataUrlLen = 128000; // ~95 KB binary target for fast mobile load & JSONB sync
+    const qualities = [quality, 0.68, 0.58, 0.48];
+    let best = '';
+    for (const q of qualities) {
+      best = canvas.toDataURL(mime, q);
+      if (best.length <= maxDataUrlLen) break;
+    }
+    return best;
+  } finally {
+    if (bitmap && typeof bitmap.close === 'function') bitmap.close();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }
 }
 
 export function addHeroSlides(year, slideItems, festivalId = 'ganesh') {

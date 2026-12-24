@@ -86,7 +86,7 @@ function render() {
     ? slides
     : [{
         id: 'default-kush-banner',
-        dataUrl: `${APP_ROOT}assets/ganesha-banner.png`,
+        dataUrl: `${APP_ROOT}assets/ganesha-banner.webp`,
         caption: '',
         isDefault: true
       }];
@@ -113,7 +113,7 @@ function render() {
 
         ${displaySlides.map((s, idx) => `
           <div class="hero-slide ${idx === state.activeSlideIndex ? 'active' : ''} ${s.isDefault ? 'is-default' : ''}" data-slide-idx="${idx}">
-            <img src="${escapeHTML(s.dataUrl)}" alt="${escapeHTML(s.caption || `KUSH ${fest.name} Photo ${idx + 1}`)}" />
+            <img src="${escapeHTML(s.dataUrl)}" alt="${escapeHTML(s.caption || `KUSH ${fest.name} Photo ${idx + 1}`)}" ${idx === state.activeSlideIndex ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />
             ${s.caption ? `
               <div class="hero-slide-scrim">
                 <div class="hero-slide-caption">${escapeHTML(s.caption)}</div>
@@ -341,7 +341,15 @@ syncDefaultMonth();
 render();
 
 async function refreshCloudEvents() {
-  const cloudFest = await pullFestivalConfigFromCloud();
+  const initialFestId = state.festivalId;
+  const initialYear = state.year;
+  const [cloudFest, remoteEvents, remoteVideos, remoteSlides] = await Promise.all([
+    pullFestivalConfigFromCloud(),
+    pullEventsFromCloud(initialYear, initialFestId),
+    pullPublicVideosFromCloud(initialYear, initialFestId),
+    pullHeroSlidesFromCloud(initialYear, initialFestId)
+  ]);
+
   let changed = false;
   if (cloudFest) {
     saveFestivals(cloudFest.festivals);
@@ -354,23 +362,19 @@ async function refreshCloudEvents() {
     changed = true;
   }
 
-  const [remoteEvents, remoteVideos, remoteSlides] = await Promise.all([
-    pullEventsFromCloud(state.year, state.festivalId),
-    pullPublicVideosFromCloud(state.year, state.festivalId),
-    pullHeroSlidesFromCloud(state.year, state.festivalId)
-  ]);
-  if (remoteEvents) {
-    saveEvents(state.year, remoteEvents, state.festivalId);
-    syncDefaultMonth();
-    changed = true;
-  }
-  if (remoteVideos !== undefined) {
-    savePublicVideos(state.year, remoteVideos, state.festivalId);
-    changed = true;
-  }
-  if (remoteSlides !== undefined) {
-    saveHeroSlides(state.year, remoteSlides, state.festivalId);
-    changed = true;
+  if (state.festivalId !== initialFestId || state.year !== initialYear) {
+    const [fEvents, fVideos, fSlides] = await Promise.all([
+      pullEventsFromCloud(state.year, state.festivalId),
+      pullPublicVideosFromCloud(state.year, state.festivalId),
+      pullHeroSlidesFromCloud(state.year, state.festivalId)
+    ]);
+    if (fEvents) { saveEvents(state.year, fEvents, state.festivalId); syncDefaultMonth(); changed = true; }
+    if (fVideos !== undefined) { savePublicVideos(state.year, fVideos, state.festivalId); changed = true; }
+    if (fSlides !== undefined) { saveHeroSlides(state.year, fSlides, state.festivalId); changed = true; }
+  } else {
+    if (remoteEvents) { saveEvents(state.year, remoteEvents, state.festivalId); syncDefaultMonth(); changed = true; }
+    if (remoteVideos !== undefined) { savePublicVideos(state.year, remoteVideos, state.festivalId); changed = true; }
+    if (remoteSlides !== undefined) { saveHeroSlides(state.year, remoteSlides, state.festivalId); changed = true; }
   }
   if (changed) {
     populateYears();
