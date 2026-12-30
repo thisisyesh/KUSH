@@ -136,6 +136,8 @@ const TE_DICT = {
   admin_nav_slides_full: 'హోమ్ స్లైడ్‌షో',
   admin_nav_audit: 'ఆడిట్',
   admin_nav_audit_full: 'ఆడిట్ ట్రయల్',
+  admin_nav_more: 'మరిన్ని',
+  admin_nav_more_title: 'మరిన్ని అడ్మిన్ ఎంపికలు',
   admin_title: 'అడ్మిన్ కమాండ్ సెంటర్',
   admin_sub: 'నిధి, వసూలుదారుల సెటిల్‌మెంట్లు, ఎక్సెల్ నివేదికలు & ఆడిట్',
   change_password: 'పాస్‌వర్డ్ మార్చు',

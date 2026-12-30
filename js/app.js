@@ -324,9 +324,21 @@ function buildNav() {
       </button>
     `;
 
-    document.getElementById('mobile-nav').innerHTML = adminItems
-      .map((it) => `<button class="mobile-nav-item ${state.adminSubTab === it.id ? 'active' : ''}" data-sub="${it.id}">${iconSpan(it.icon)}<small>${it.label}</small></button>`)
-      .join('');
+    const primaryIds = new Set(['dashboard', 'blueprint', 'expenses', 'settlements']);
+    const primaryMobileItems = adminItems.filter((it) => primaryIds.has(it.id));
+    const moreMobileItems = adminItems.filter((it) => !primaryIds.has(it.id));
+    const isMoreActive = moreMobileItems.some((it) => it.id === state.adminSubTab);
+
+    document.getElementById('mobile-nav').innerHTML = `
+      ${primaryMobileItems.map((it) => `
+        <button class="mobile-nav-item ${state.adminSubTab === it.id ? 'active' : ''}" data-sub="${it.id}">
+          ${iconSpan(it.icon)}<small>${it.label}</small>
+        </button>
+      `).join('')}
+      <button type="button" class="mobile-nav-item ${isMoreActive ? 'active' : ''}" id="mobile-admin-more-btn" aria-label="More admin options">
+        ${iconSpan('more')}<small>${escapeHTML(tr('admin_nav_more', 'More'))}</small>
+      </button>
+    `;
 
     document.querySelectorAll('#desktop-nav [data-sub], #mobile-nav [data-sub]').forEach((el) => {
       el.addEventListener('click', () => {
@@ -334,6 +346,9 @@ function buildNav() {
         buildNav();
         renderCurrentTab();
       });
+    });
+    document.getElementById('mobile-admin-more-btn')?.addEventListener('click', () => {
+      openAdminMoreModal(moreMobileItems);
     });
     document.getElementById('nav-admin-logout')?.addEventListener('click', logoutAdmin);
     return;
@@ -4352,6 +4367,43 @@ function openMobileQuickMenu() {
   document.getElementById('mq-expense').onclick = () => { closeModal(); openExpenseDrawer(); };
   document.getElementById('mq-transfer').onclick = () => { closeModal(); openTransferDrawer(); };
   document.getElementById('mq-member').onclick = () => { closeModal(); openMemberContributionDrawer(); };
+}
+
+function openAdminMoreModal(moreItems) {
+  openModal(tr('admin_nav_more_title', 'More Admin Options'), `
+    <div class="admin-more-grid">
+      ${moreItems.map((it) => `
+        <button type="button" class="admin-more-card ${state.adminSubTab === it.id ? 'active' : ''}" data-more-sub="${it.id}">
+          ${iconSpan(it.icon)}
+          <span>${escapeHTML(it.full)}</span>
+        </button>
+      `).join('')}
+    </div>
+    <div class="admin-more-footer">
+      <a class="btn btn-secondary btn-sm" href="${APP_ROOT}chanda/" style="flex:1;justify-content:center;text-decoration:none;">
+        ${iconSpan('chanda')} Collector
+      </a>
+      <a class="btn btn-secondary btn-sm" href="${APP_ROOT}home/" style="flex:1;justify-content:center;text-decoration:none;">
+        ${iconSpan('calendar')} Public Page
+      </a>
+      <button type="button" class="btn btn-ghost btn-sm" id="more-admin-logout" style="width:100%;justify-content:center;">
+        ${iconSpan('lock')} ${escapeHTML(tr('logout', 'Logout'))}
+      </button>
+    </div>
+  `);
+
+  document.querySelectorAll('#modal-body [data-more-sub]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.adminSubTab = btn.dataset.moreSub;
+      closeModal();
+      buildNav();
+      renderCurrentTab();
+    });
+  });
+  document.getElementById('more-admin-logout')?.addEventListener('click', () => {
+    closeModal();
+    logoutAdmin();
+  });
 }
 
 function switchTab(tab) {

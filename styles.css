@@ -1755,6 +1755,43 @@ tr.highlight-row td { background: #fef3c7 !important; }
 .mobile-nav-item small { font-size: 0.67rem; font-weight: 600; }
 .mobile-nav-item.active { color: var(--brand); }
 
+.admin-more-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.admin-more-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.admin-more-card:hover { border-color: var(--border-strong); background: var(--surface); }
+.admin-more-card.active {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.admin-more-card .icon { color: var(--brand); width: 19px; height: 19px; }
+.admin-more-footer {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
 .mobile-nav-quick {
   flex: 0 0 auto;
   min-width: 58px;

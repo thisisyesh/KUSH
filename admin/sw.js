@@ -1,2 +1,2 @@
-self.__KUSH_SW_CONFIG__ = { app: 'admin', cache: 'kush-admin-v72' };
+self.__KUSH_SW_CONFIG__ = { app: 'admin', cache: 'kush-admin-v73' };
 importScripts('../sw-core.js');
