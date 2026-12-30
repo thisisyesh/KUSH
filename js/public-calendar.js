@@ -1,7 +1,7 @@
 // KUSH — Public Events Calendar (Follows Active Live Festival & Theme)
 import { escapeHTML, getFestivalYears, ENTRY_TYPES, formatINR, isWriteOffMode, isTransferCategory } from './constants.js';
 import { ICONS } from './icons.js';
-import { createInstallController } from './install.js';
+import { createInstallController, registerScopedServiceWorker } from './install.js';
 import { getTeluguDayInfo } from './telugu-calendar.js';
 import { getEntriesByYear } from './db.js';
 import { tr, translateCategory, translateFestivalName, translateTeluguText, renderLangToggleHTML, bindLangToggle } from './i18n.js';
@@ -37,9 +37,7 @@ import {
 
 const APP_ROOT = new URL('../', import.meta.url).href;
 
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register(`${APP_ROOT}sw.js`, { scope: APP_ROOT, updateViaCache: 'none' }).catch(() => {});
-}
+registerScopedServiceWorker();
 
 const initialFest = getActiveFestival();
 const todayNow = new Date();

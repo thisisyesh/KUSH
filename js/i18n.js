@@ -24,7 +24,7 @@ const TE_DICT = {
   install_title_admin: 'KUSH అడ్మిన్ యాప్ ఇన్‌స్టాల్ చేయండి',
   install_sub_admin: 'అడ్మిన్ కమాండ్ సెంటర్ షార్ట్‌కట్‌ను హోమ్ స్క్రీన్‌లో యాడ్ చేయండి',
   install_hint_ios: 'Safari లో: క్రింద ఉన్న Share బటన్ నొక్కి "Add to Home Screen" ఎంచుకోండి.',
-  install_hint_browser: 'మీ బ్రౌజర్ మెనూ (⋮) లో "Install app" లేదా "Add to Home screen" నొక్కండి.',
+  install_hint_browser: 'బ్రౌజర్ మెనూ (⋮) లో "Add to Home screen" → "Create shortcut" ఎంచుకోండి. "App already exists" అని వస్తే ఫోన్ Settings → Apps లో పాత KUSH యాప్‌ను ఒకసారి అన్‌ఇన్‌స్టాల్ చేయండి.',
 
   // Public Main Page
   events_calendar: 'కార్యక్రమాల క్యాలెండర్',

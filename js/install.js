@@ -7,6 +7,36 @@ export function isAppStandalone() {
   return window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
 }
 
+/**
+ * Registers the current route's isolated Service Worker (e.g. /home/sw.js, /chanda/sw.js, /admin/sw.js)
+ * and unregisters any legacy root '/' Service Worker so routes do not collide.
+ */
+export async function registerScopedServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    const scopeUrl = new URL('./', window.location.href);
+    const swUrl = new URL('./sw.js', scopeUrl).href;
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(
+      regs
+        .filter((r) => {
+          try {
+            return new URL(r.scope).pathname === '/';
+          } catch {
+            return false;
+          }
+        })
+        .map((r) => r.unregister())
+    );
+    await navigator.serviceWorker.register(swUrl, {
+      scope: scopeUrl.pathname,
+      updateViaCache: 'none'
+    });
+  } catch {
+    // ignore SW registration errors in private/file contexts
+  }
+}
+
 function isIosSafari() {
   const ua = navigator.userAgent || '';
   return /iPhone|iPad|iPod/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua);
@@ -45,7 +75,7 @@ export function createInstallController({
     const resolvedSub = hintType === 'ios'
       ? tr('install_hint_ios', 'In Safari: tap the Share button at the bottom, then choose "Add to Home Screen".')
       : hintType === 'browser'
-        ? tr('install_hint_browser', 'In your browser menu (⋮), tap "Install app" or "Add to Home screen".')
+        ? tr('install_hint_browser', 'In browser menu (⋮), tap "Add to Home screen" → "Create shortcut". If "Install app" says App already exists, uninstall the old KUSH app once from Phone Settings → Apps.')
         : tr(subtitleKey, subtitle);
     return `
       <div class="install-banner-card" id="pub-install-banner">

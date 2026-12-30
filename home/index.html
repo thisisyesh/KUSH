@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F4F0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>KUSH — Events Calendar</title>
+  <script>if (/\/home$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+  <link rel="manifest" href="/home/manifest.json" />
+  <link rel="icon" type="image/png" href="../assets/ganesha-icon.png?v=22" />
+  <link rel="apple-touch-icon" href="../assets/ganesha-icon.png?v=22" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <div id="bal-ganesh-splash" class="bal-ganesh-splash" aria-hidden="true">
+    <div class="bal-ganesh-stage">
+      <div class="bal-ganesh-halo"></div>
+      <div class="bal-ganesh-petals"><span>✦</span><span>❀</span><span>✦</span><span>❀</span><span>✦</span><span>❀</span></div>
+      <div class="bal-ganesh-medallion">
+        <img src="../assets/ganesha-icon.png?v=22" alt="Bal Ganesh" />
+      </div>
+      <div class="bal-ganesh-mantra" lang="te">ॐ • ఓం శ్రీ గణేశాయ నమః • ॐ</div>
+      <div class="bal-ganesh-brand">KUSH</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var el = document.getElementById('bal-ganesh-splash');
+      if (!el) return;
+      setTimeout(function () { el.classList.add('is-leaving'); }, 1050);
+      setTimeout(function () { el.remove(); }, 1500);
+    })();
+  </script>
+  <div class="public-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="public-brand">
+          <img src="../assets/ganesha-icon.png?v=22" alt="KUSH" class="mobile-logo" />
+          <div class="brand-title">KUSH</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div id="pub-lang-slot"></div>
+        <button
+          type="button"
+          id="pub-install-header-btn"
+          class="social-header-btn social-install hidden"
+          aria-label="Add KUSH shortcut to Home Screen"
+          title="Add KUSH Shortcut"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span class="social-label">Install</span>
+        </button>
+        <div class="social-header-links" aria-label="Official KUSH Social Channels">
+          <a
+            href="https://www.youtube.com/@kush9__"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="social-header-btn social-yt"
+            aria-label="KUSH YouTube Channel (@kush9__)"
+            title="YouTube @kush9__"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path d="M23.5 6.2a3.01 3.01 0 0 0-2.12-2.13C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.52A3.01 3.01 0 0 0 .5 6.2 31.2 31.2 0 0 0 0 12a31.2 31.2 0 0 0 .5 5.8 3.01 3.01 0 0 0 2.12 2.13c1.88.52 9.38.52 9.38.52s7.5 0 9.38-.52a3.01 3.01 0 0 0 2.12-2.13A31.2 31.2 0 0 0 24 12a31.2 31.2 0 0 0-.5-5.8ZM9.6 15.6V8.4L15.85 12 9.6 15.6Z"/>
+            </svg>
+            <span class="social-label">YouTube</span>
+          </a>
+          <a
+            href="https://www.instagram.com/kush9__"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="social-header-btn social-ig"
+            aria-label="KUSH Instagram (@kush9__)"
+            title="Instagram @kush9__"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+            <span class="social-label">Instagram</span>
+          </a>
+        </div>
+        <div class="select-wrap">
+          <select id="pub-year-select" class="year-select" title="Festival Year"></select>
+        </div>
+      </div>
+    </header>
+
+    <main class="content" id="public-calendar-root"></main>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      let reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '72') return;
+        reloading = true;
+        sessionStorage.setItem('kush_sw_reloaded', '72');
+        window.location.reload();
+      });
+      navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});
+    }
+  </script>
+  <script defer src="../vendor/supabase.min.js"></script>
+  <script type="module" src="../js/public-calendar.js"></script>
+</body>
+</html>

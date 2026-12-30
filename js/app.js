@@ -28,7 +28,7 @@ import {
   saveYearConfig
 } from './constants.js';
 import { ICONS } from './icons.js';
-import { createInstallController } from './install.js';
+import { createInstallController, registerScopedServiceWorker } from './install.js';
 import { tr, translateCategory, translateFestivalName, renderLangToggleHTML, bindLangToggle } from './i18n.js';
 import {
   appendEntry,
@@ -145,9 +145,7 @@ function iconSpan(name) {
   return `<span class="icon">${ICONS[name] || ''}</span>`;
 }
 
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register(`${APP_ROOT}sw.js`, { scope: APP_ROOT, updateViaCache: 'none' }).catch(() => {});
-}
+registerScopedServiceWorker();
 
 // Non-blocking actionable toasts (max 2 stacked)
 function showToast(msg, actionLabel = '', onAction = null) {
@@ -276,7 +274,7 @@ function buildNav() {
         <a class="nav-item" href="${APP_ROOT}chanda/" style="text-decoration:none;">
           ${iconSpan('chanda')}<span>Collector App</span>
         </a>
-        <a class="nav-item" href="${APP_ROOT}" style="text-decoration:none;">
+        <a class="nav-item" href="${APP_ROOT}home/" style="text-decoration:none;">
           ${iconSpan('calendar')}<span>Events Calendar</span>
         </a>
       `;
@@ -284,7 +282,7 @@ function buildNav() {
         <a class="mobile-nav-item" href="${APP_ROOT}chanda/" style="text-decoration:none;">
           ${iconSpan('chanda')}<small>Collector</small>
         </a>
-        <a class="mobile-nav-item" href="${APP_ROOT}" style="text-decoration:none;">
+        <a class="mobile-nav-item" href="${APP_ROOT}home/" style="text-decoration:none;">
           ${iconSpan('calendar')}<small>Events</small>
         </a>
       `;
@@ -318,7 +316,7 @@ function buildNav() {
       <a class="nav-item" href="${APP_ROOT}chanda/" style="text-decoration:none;">
         ${iconSpan('chanda')}<span>Collector (/chanda)</span>
       </a>
-      <a class="nav-item" href="${APP_ROOT}" style="text-decoration:none;">
+      <a class="nav-item" href="${APP_ROOT}home/" style="text-decoration:none;">
         ${iconSpan('calendar')}<span>Public Calendar (/)</span>
       </a>
       <button type="button" class="nav-item" id="nav-admin-logout">
@@ -2051,7 +2049,7 @@ function renderEventsManager(root, { includePageHeader = false, showPublicLink =
   const actionButtons = `
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       ${state.chandaCalDate ? `<button type="button" class="btn btn-secondary btn-sm" id="evt-clear-date">Showing ${escapeHTML(formatEventDateParts(state.chandaCalDate).full)} ✕</button>` : ''}
-      ${showPublicLink ? `<a class="btn btn-ghost btn-sm" href="${APP_ROOT}" target="_blank" rel="noopener">${iconSpan('calendar')} View Public Page</a>` : ''}
+      ${showPublicLink ? `<a class="btn btn-ghost btn-sm" href="${APP_ROOT}home/" target="_blank" rel="noopener">${iconSpan('calendar')} View Public Page</a>` : ''}
       <button type="button" class="btn btn-secondary btn-sm" id="evt-yt-btn">${iconSpan('video')} ${escapeHTML(tr('youtube_video_btn', 'Video Links'))}</button>
       <button type="button" class="btn btn-secondary btn-sm" id="evt-seed-btn">${escapeHTML(tr('load_sample_events', 'Load Sample Events'))}</button>
       <button type="button" class="btn btn-primary btn-sm" id="evt-add-btn">${iconSpan('plus')} ${escapeHTML(tr('add_event', 'Add Event'))}</button>
