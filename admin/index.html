@@ -10,17 +10,30 @@
   <title>KUSH — Admin Command Center</title>
   <script>if (/\/admin$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
   <link rel="manifest" href="/admin/manifest.json" />
-  <link rel="icon" type="image/png" href="../assets/icon-admin-192.png" />
-  <link rel="apple-touch-icon" href="../assets/icon-admin-512.png" />
+  <link rel="icon" type="image/png" href="../assets/ganesha-icon.png?v=22" />
+  <link rel="apple-touch-icon" href="../assets/ganesha-icon.png?v=22" />
   <style>
-    .bal-ganesh-splash{position:fixed;inset:0;z-index:9999;pointer-events:none;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 44%,rgba(255,251,235,.99) 0%,rgba(246,244,240,.98) 68%,rgba(244,239,230,.96) 100%);transition:opacity .42s ease,transform .42s ease}
+    .bal-ganesh-splash{position:fixed;inset:0;z-index:9999;pointer-events:none;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 44%,rgba(255,251,235,.99) 0%,rgba(246,244,240,.97) 68%,rgba(244,239,230,.95) 100%);transition:opacity .42s ease,transform .42s ease}
     .bal-ganesh-splash.is-leaving{opacity:0;transform:scale(1.03)}
     .bal-ganesh-stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
-    .bal-ganesh-halo{position:absolute;top:8px;left:50%;width:158px;height:158px;margin-left:-79px;border-radius:50%;border:2px dashed rgba(217,119,6,.65);box-shadow:0 0 42px rgba(245,158,11,.28)}
-    .bal-ganesh-medallion{position:relative;width:126px;height:126px;border-radius:50%;padding:5px;background:linear-gradient(135deg,#fbbf24 0%,#991b1b 52%,#f59e0b 100%);box-shadow:0 14px 36px rgba(153,27,27,.22),0 0 28px rgba(245,158,11,.28)}
+    .bal-ganesh-halo{position:absolute;top:8px;left:50%;width:158px;height:158px;margin-left:-79px;border-radius:50%;border:2px dashed rgba(217,119,6,.65);box-shadow:0 0 42px rgba(245,158,11,.28);animation:balGaneshHaloSpin 8s linear infinite}
+    .bal-ganesh-petals{position:absolute;top:0;left:50%;width:210px;height:174px;margin-left:-105px;pointer-events:none}
+    .bal-ganesh-petals span{position:absolute;font-size:1.05rem;color:#d97706;animation:balGaneshPetalFloat 1.4s ease-out both}
+    .bal-ganesh-petals span:nth-child(1){left:14%;top:24%;animation-delay:.04s;color:#b45309}
+    .bal-ganesh-petals span:nth-child(2){right:12%;top:20%;animation-delay:.1s;color:#dc2626}
+    .bal-ganesh-petals span:nth-child(3){left:6%;bottom:24%;animation-delay:.15s;color:#f59e0b}
+    .bal-ganesh-petals span:nth-child(4){right:8%;bottom:22%;animation-delay:.2s;color:#b91c1c}
+    .bal-ganesh-petals span:nth-child(5){left:46%;top:0;animation-delay:.08s;color:#d97706}
+    .bal-ganesh-petals span:nth-child(6){left:26%;bottom:8%;animation-delay:.24s;color:#ea580c}
+    .bal-ganesh-medallion{position:relative;width:126px;height:126px;border-radius:50%;padding:5px;background:linear-gradient(135deg,#fbbf24 0%,#991b1b 52%,#f59e0b 100%);box-shadow:0 14px 36px rgba(153,27,27,.22),0 0 28px rgba(245,158,11,.28);animation:balGaneshEntrance .58s cubic-bezier(.22,1,.36,1) both,balGaneshBob 1.6s ease-in-out .58s infinite}
     .bal-ganesh-medallion img{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#fff;display:block}
-    .bal-ganesh-mantra{margin-top:22px;font-weight:700;color:#b45309;font-size:.98rem}
-    .bal-ganesh-brand{margin-top:4px;font-weight:800;letter-spacing:.16em;color:#991b1b;font-size:1.65rem;font-family:Georgia,serif}
+    .bal-ganesh-mantra{margin-top:22px;font-family:'Noto Sans Telugu','Kohinoor Telugu',sans-serif;font-size:.98rem;font-weight:700;color:#b45309;animation:balGaneshTextUp .45s ease-out .05s both}
+    .bal-ganesh-brand{margin-top:4px;font-family:'Cinzel',Georgia,serif;font-size:1.65rem;font-weight:800;letter-spacing:.16em;color:#991b1b;animation:balGaneshTextUp .45s ease-out .12s both}
+    @keyframes balGaneshEntrance{0%{opacity:0;transform:scale(.68) translateY(16px)}70%{opacity:1;transform:scale(1.05) translateY(-3px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+    @keyframes balGaneshBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+    @keyframes balGaneshHaloSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+    @keyframes balGaneshPetalFloat{0%{opacity:0;transform:translateY(10px) scale(.5)}45%{opacity:1;transform:translateY(-4px) scale(1.1)}100%{opacity:0;transform:translateY(-18px) scale(.85)}}
+    @keyframes balGaneshTextUp{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -44,16 +57,8 @@
     (function () {
       var el = document.getElementById('bal-ganesh-splash');
       if (!el) return;
-      var dismissed = false;
-      function dismiss() {
-        if (dismissed) return;
-        dismissed = true;
-        el.classList.add('is-leaving');
-        setTimeout(function () { el.remove(); }, 450);
-      }
-      if (document.readyState === 'complete') setTimeout(dismiss, 1050);
-      else window.addEventListener('load', function () { setTimeout(dismiss, 950); }, { once: true });
-      setTimeout(dismiss, 2200);
+      setTimeout(function () { el.classList.add('is-leaving'); }, 1050);
+      setTimeout(function () { el.remove(); }, 1500);
     })();
   </script>
   <div class="app-shell">
@@ -127,9 +132,9 @@
     if ('serviceWorker' in navigator) {
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '74') return;
+        if (reloading || sessionStorage.getItem('kush_sw_reloaded') === '75') return;
         reloading = true;
-        sessionStorage.setItem('kush_sw_reloaded', '74');
+        sessionStorage.setItem('kush_sw_reloaded', '75');
         window.location.reload();
       });
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update())).catch(() => {});
